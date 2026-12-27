@@ -123,20 +123,107 @@ async function showBookings(chatId: number, offset = 0, messageId?: number) {
 async function showTables(chatId: number, messageId?: number) {
   const { data, error } = await supabase
     .from("restaurant_tables")
-    .select("id,name,table_type,base_hourly_price,is_active,is_public,sort_order")
+    .select("id,name,base_hourly_price,is_active,is_public,sort_order")
     .order("sort_order", { ascending: true });
   if (error) throw error;
-  const lines = (data ?? []).map((table: any, index: number) =>
-    `${index + 1}. <b>${escapeHtml(table.name)}</b>\nТип: ${escapeHtml(table.table_type ?? "не задан")} · ${Number(table.base_hourly_price).toLocaleString("ru-RU")} ₽/час\nСайт: ${table.is_public ? "публичный" : "скрыт"} · Статус: ${table.is_active ? "активен" : "выключен"}`
-  );
+  const keyboard = (data ?? []).map((table: any) => [{
+    text: `${table.name} · ${Number(table.base_hourly_price).toLocaleString("ru-RU")} ₽/ч`,
+    callback_data: `table:${table.id}`,
+  }]);
+  keyboard.push([{ text: "Главное меню", callback_data: "home" }]);
   const payload = {
     chat_id: chatId,
-    text: `<b>Столики ÉTERNEL</b>\n\n${lines.join("\n\n") || "Столики не найдены."}`,
+    text: "<b>Управление столиками</b>\\nВыберите столик для редактирования:",
     parse_mode: "HTML",
-    reply_markup: { inline_keyboard: [[{ text: "Главное меню", callback_data: "home" }]] },
+    reply_markup: { inline_keyboard: keyboard },
   };
   if (messageId) await telegram("editMessageText", { ...payload, message_id: messageId });
   else await telegram("sendMessage", payload);
+}
+
+async function setTableSession(userId: string, state: string, tableId: string) {
+  const { error } = await supabase.from("telegram_admin_sessions").upsert({
+    telegram_user_id: Number(userId), state, payload: { table_id: tableId },
+    expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+  }, { onConflict: "telegram_user_id" });
+  if (error) throw error;
+}
+
+async function showTableDetail(chatId: number, tableId: string, messageId?: number) {
+  const { data: table, error } = await supabase.from("restaurant_tables")
+    .select("id,name,table_type,description,base_hourly_price,is_active,is_public,sort_order")
+    .eq("id", tableId).maybeSingle();
+  if (error) throw error;
+  if (!table) return;
+  const text = `<b>${escapeHtml(table.name)}</b>\\nТип: ${escapeHtml(table.table_type ?? "не задан")}\\nЦена: ${Number(table.base_hourly_price).toLocaleString("ru-RU")} ₽/час\\nПорядок: ${table.sort_order}\\nСайт: ${table.is_public ? "опубликован" : "скрыт"}\\nСтатус: ${table.is_active ? "активен" : "выключен"}\\n\\nОписание: ${escapeHtml(table.description || "не заполнено")}`;
+  const keyboard = [
+    [{ text: "Изменить цену", callback_data: `table_edit:price:${table.id}` }],
+    [{ text: "Изменить название", callback_data: `table_edit:name:${table.id}` }],
+    [{ text: "Изменить тип", callback_data: `table_edit:type:${table.id}` }],
+    [{ text: "Изменить описание", callback_data: `table_edit:description:${table.id}` }],
+    [{ text: table.is_active ? "Выключить столик" : "Включить столик", callback_data: `table_toggle:active:${table.id}` }],
+    [{ text: table.is_public ? "Скрыть на сайте" : "Опубликовать на сайте", callback_data: `table_toggle:public:${table.id}` }],
+    [
+      { text: "↑ Выше", callback_data: `table_move:up:${table.id}` },
+      { text: "↓ Ниже", callback_data: `table_move:down:${table.id}` },
+    ],
+    [{ text: "← К списку столиков", callback_data: "tables" }],
+  ];
+  const payload = { chat_id: chatId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } };
+  if (messageId) await telegram("editMessageText", { ...payload, message_id: messageId });
+  else await telegram("sendMessage", payload);
+}
+
+async function handleTableText(userId: string, chatId: number, value: string) {
+  const { data: session, error: sessionError } = await supabase.from("telegram_admin_sessions")
+    .select("state,payload,expires_at").eq("telegram_user_id", Number(userId)).maybeSingle();
+  if (sessionError) throw sessionError;
+  if (!session || new Date(session.expires_at).getTime() < Date.now()) return false;
+  const tableId = String(session.payload?.table_id ?? "");
+  if (!tableId) return false;
+  const fields: Record<string, string> = {
+    price: "base_hourly_price", name: "name", type: "table_type", description: "description",
+  };
+  const column = fields[session.state];
+  if (!column) return false;
+  let updateValue: string | number = value.trim();
+  if (session.state === "price") {
+    const normalized = value.trim().replace(/\\s/g, "").replace(",", ".");
+    const amount = Number(normalized);
+    if (!Number.isFinite(amount) || amount < 0 || amount > 10000000) {
+      await telegram("sendMessage", { chat_id: chatId, text: "Введите корректную цену числом от 0 до 10 000 000 ₽." });
+      return true;
+    }
+    updateValue = amount;
+  } else {
+    if (!updateValue || updateValue.length > (session.state === "description" ? 4000 : 160)) {
+      await telegram("sendMessage", { chat_id: chatId, text: "Текст пустой или слишком длинный. Отправьте значение ещё раз." });
+      return true;
+    }
+  }
+  const { error } = await supabase.from("restaurant_tables").update({ [column]: updateValue }).eq("id", tableId);
+  if (error) throw error;
+  await supabase.from("telegram_admin_sessions").delete().eq("telegram_user_id", Number(userId));
+  await telegram("sendMessage", { chat_id: chatId, text: "Изменение сохранено." });
+  await showTableDetail(chatId, tableId);
+  return true;
+}
+
+async function moveTable(tableId: string, direction: "up" | "down") {
+  const { data: current, error } = await supabase.from("restaurant_tables")
+    .select("id,sort_order").eq("id", tableId).single();
+  if (error) throw error;
+  const comparison = direction === "up" ? "lt" : "gt";
+  let query = supabase.from("restaurant_tables").select("id,sort_order").order("sort_order", { ascending: direction === "up" });
+  query = direction === "up" ? query.lt("sort_order", current.sort_order) : query.gt("sort_order", current.sort_order);
+  const { data: neighborRows, error: neighborError } = await query.limit(1);
+  if (neighborError) throw neighborError;
+  const neighbor = neighborRows?.[0];
+  if (!neighbor) return;
+  const { error: firstError } = await supabase.from("restaurant_tables").update({ sort_order: neighbor.sort_order }).eq("id", current.id);
+  if (firstError) throw firstError;
+  const { error: secondError } = await supabase.from("restaurant_tables").update({ sort_order: current.sort_order }).eq("id", neighbor.id);
+  if (secondError) throw secondError;
 }
 
 async function showStats(chatId: number, messageId?: number) {
@@ -190,6 +277,11 @@ async function handleUpdate(update: any) {
   }, { onConflict: "telegram_user_id" });
   if (adminError) throw adminError;
 
+  if (message?.text && !message.text.startsWith("/start") && !message.text.startsWith("/menu")) {
+    const handled = await handleTableText(userId, chatId, message.text);
+    if (handled) return;
+  }
+
   if (message?.text?.startsWith("/start") || message?.text?.startsWith("/menu")) {
     await sendMenu(chatId);
     return;
@@ -200,6 +292,36 @@ async function handleUpdate(update: any) {
   const data = String(callback.data ?? "");
   const messageId = callback.message?.message_id;
 
+  if (data.startsWith("table:")) return showTableDetail(chatId, data.slice(6), messageId);
+  if (data.startsWith("table_edit:")) {
+    const [, field, tableId] = data.split(":");
+    const prompts: Record<string, string> = {
+      price: "Отправьте новую почасовую цену в рублях (например, 2500).",
+      name: "Отправьте новое название столика.",
+      type: "Отправьте тип столика.",
+      description: "Отправьте новое описание столика.",
+    };
+    if (prompts[field]) {
+      await setTableSession(userId, field, tableId);
+      await telegram("sendMessage", { chat_id: chatId, text: prompts[field] + "\\nСессия действует 15 минут." });
+    }
+    return;
+  }
+  if (data.startsWith("table_toggle:")) {
+    const [, field, tableId] = data.split(":");
+    const { data: table, error } = await supabase.from("restaurant_tables")
+      .select("is_active,is_public").eq("id", tableId).single();
+    if (error) throw error;
+    const patch = field === "active" ? { is_active: !table.is_active } : { is_public: !table.is_public };
+    const { error: updateError } = await supabase.from("restaurant_tables").update(patch).eq("id", tableId);
+    if (updateError) throw updateError;
+    return showTableDetail(chatId, tableId, messageId);
+  }
+  if (data.startsWith("table_move:")) {
+    const [, direction, tableId] = data.split(":");
+    if (direction === "up" || direction === "down") await moveTable(tableId, direction);
+    return showTableDetail(chatId, tableId, messageId);
+  }
   if (data === "home") return sendMenu(chatId, messageId);
   if (data === "tables") return showTables(chatId, messageId);
   if (data === "stats") return showStats(chatId, messageId);
