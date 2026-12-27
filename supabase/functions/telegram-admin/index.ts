@@ -182,6 +182,14 @@ async function handleUpdate(update: any) {
   const userId = String(from?.id ?? "");
   if (!userId || !ADMIN_IDS.has(userId) || !chatId) return;
 
+  const displayName = [from?.first_name, from?.last_name].filter(Boolean).join(" ").slice(0, 160) || "ÉTERNEL admin";
+  const { error: adminError } = await supabase.from("telegram_admins").upsert({
+    telegram_user_id: Number(userId),
+    display_name: displayName,
+    is_active: true,
+  }, { onConflict: "telegram_user_id" });
+  if (adminError) throw adminError;
+
   if (message?.text?.startsWith("/start") || message?.text?.startsWith("/menu")) {
     await sendMenu(chatId);
     return;
