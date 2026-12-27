@@ -214,7 +214,7 @@ async function moveTable(tableId: string, direction: "up" | "down") {
     .select("id,sort_order").eq("id", tableId).single();
   if (error) throw error;
   const comparison = direction === "up" ? "lt" : "gt";
-  let query = supabase.from("restaurant_tables").select("id,sort_order").order("sort_order", { ascending: direction === "up" });
+  let query = supabase.from("restaurant_tables").select("id,sort_order").order("sort_order", { ascending: true });
   query = direction === "up" ? query.lt("sort_order", current.sort_order) : query.gt("sort_order", current.sort_order);
   const { data: neighborRows, error: neighborError } = await query.limit(1);
   if (neighborError) throw neighborError;
