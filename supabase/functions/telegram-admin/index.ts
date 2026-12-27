@@ -1,0 +1,242 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
+const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
+const ADMIN_IDS = new Set(
+  (Deno.env.get("TELEGRAM_ADMIN_IDS") ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value) => /^\d+$/.test(value)),
+);
+
+const supabase = createClient(
+  Deno.env.get("SUPABASE_URL") ?? "",
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+  { auth: { persistSession: false } },
+);
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"]/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;",
+  }[char] ?? char));
+}
+
+async function telegram(method: string, payload: Record<string, unknown>) {
+  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) {
+    console.error("Telegram API error", method, result?.error_code ?? response.status);
+    throw new Error("telegram_api_error");
+  }
+  return result.result;
+}
+
+function mainKeyboard() {
+  return {
+    inline_keyboard: [
+      [{ text: "Бронирования", callback_data: "bookings:0" }],
+      [{ text: "Столики", callback_data: "tables" }],
+      [{ text: "Статистика", callback_data: "stats" }],
+      [{ text: "Настройки", callback_data: "settings" }],
+    ],
+  };
+}
+
+async function sendMenu(chatId: number, messageId?: number) {
+  const payload = {
+    chat_id: chatId,
+    text: "<b>ÉTERNEL — управление рестораном</b>\nВыберите раздел:",
+    parse_mode: "HTML",
+    reply_markup: mainKeyboard(),
+  };
+  if (messageId) {
+    await telegram("editMessageText", { ...payload, message_id: messageId });
+  } else {
+    await telegram("sendMessage", payload);
+  }
+}
+
+async function showBookings(chatId: number, offset = 0, messageId?: number) {
+  const { data: rows, error } = await supabase
+    .from("bookings")
+    .select("id,booking_code,guest_id,table_id,starts_at,duration_minutes,total_amount,status,attendance_status,payment_status")
+    .order("starts_at", { ascending: true })
+    .range(offset, offset + 9);
+  if (error) throw error;
+
+  const guestIds = [...new Set((rows ?? []).map((row: any) => row.guest_id))];
+  const tableIds = [...new Set((rows ?? []).map((row: any) => row.table_id))];
+
+  const [{ data: guests }, { data: tables }] = await Promise.all([
+    guestIds.length ? supabase.from("guests").select("id,full_name,phone").in("id", guestIds) : Promise.resolve({ data: [] } as any),
+    tableIds.length ? supabase.from("restaurant_tables").select("id,name").in("id", tableIds) : Promise.resolve({ data: [] } as any),
+  ]);
+  const guestMap = new Map((guests ?? []).map((item: any) => [item.id, item]));
+  const tableMap = new Map((tables ?? []).map((item: any) => [item.id, item]));
+
+  const lines = (rows ?? []).map((row: any) => {
+    const guest: any = guestMap.get(row.guest_id);
+    const table: any = tableMap.get(row.table_id);
+    const date = new Intl.DateTimeFormat("ru-RU", {
+      timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit",
+      year: "numeric", hour: "2-digit", minute: "2-digit",
+    }).format(new Date(row.starts_at));
+    const attendance = row.attendance_status === "visited" ? "Посещение отмечено" :
+      row.attendance_status === "no_show" ? "Неявка отмечена" : "Ожидает отметки";
+    return `<b>${escapeHtml(row.booking_code)}</b> · ${escapeHtml(table?.name ?? "Столик")}\n${escapeHtml(date)} · ${row.duration_minutes} мин.\nГость: ${escapeHtml(guest?.full_name ?? "—")} · ${escapeHtml(guest?.phone ?? "—")}\nСумма: ${Number(row.total_amount).toLocaleString("ru-RU")} ₽ · ${escapeHtml(row.status)}\n${attendance}`;
+  });
+
+  const keyboard: any[] = [];
+  for (const row of rows ?? []) {
+    if (row.status === "confirmed" && row.attendance_status === "not_marked") {
+      keyboard.push([
+        { text: `✓ ${row.booking_code}`, callback_data: `visit:${row.id}` },
+        { text: "Неявка", callback_data: `noshow:${row.id}` },
+      ]);
+    }
+  }
+  const nav: any[] = [];
+  if (offset > 0) nav.push({ text: "← Назад", callback_data: `bookings:${Math.max(0, offset - 10)}` });
+  if ((rows ?? []).length === 10) nav.push({ text: "Далее →", callback_data: `bookings:${offset + 10}` });
+  if (nav.length) keyboard.push(nav);
+  keyboard.push([{ text: "Главное меню", callback_data: "home" }]);
+
+  const text = lines.length
+    ? `<b>Бронирования</b> · ${offset + 1}–${offset + lines.length}\n\n${lines.join("\n\n────────────\n\n")}`
+    : "<b>Бронирования</b>\nПока бронирований нет.";
+  const payload = { chat_id: chatId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } };
+  if (messageId) await telegram("editMessageText", { ...payload, message_id: messageId });
+  else await telegram("sendMessage", payload);
+}
+
+async function showTables(chatId: number, messageId?: number) {
+  const { data, error } = await supabase
+    .from("restaurant_tables")
+    .select("id,name,table_type,base_hourly_price,is_active,is_public,sort_order")
+    .order("sort_order", { ascending: true });
+  if (error) throw error;
+  const lines = (data ?? []).map((table: any, index: number) =>
+    `${index + 1}. <b>${escapeHtml(table.name)}</b>\nТип: ${escapeHtml(table.table_type ?? "не задан")} · ${Number(table.base_hourly_price).toLocaleString("ru-RU")} ₽/час\nСайт: ${table.is_public ? "публичный" : "скрыт"} · Статус: ${table.is_active ? "активен" : "выключен"}`
+  );
+  const payload = {
+    chat_id: chatId,
+    text: `<b>Столики ÉTERNEL</b>\n\n${lines.join("\n\n") || "Столики не найдены."}`,
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: [[{ text: "Главное меню", callback_data: "home" }]] },
+  };
+  if (messageId) await telegram("editMessageText", { ...payload, message_id: messageId });
+  else await telegram("sendMessage", payload);
+}
+
+async function showStats(chatId: number, messageId?: number) {
+  const [{ count: total }, { count: confirmed }, { count: cancelled }, { data: paidRows }] = await Promise.all([
+    supabase.from("bookings").select("id", { count: "exact", head: true }),
+    supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "confirmed"),
+    supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "cancelled"),
+    supabase.from("bookings").select("total_amount").eq("payment_status", "paid").limit(5000),
+  ]);
+  const paidTotal = (paidRows ?? []).reduce((sum: number, row: any) => sum + Number(row.total_amount ?? 0), 0);
+  const payload = {
+    chat_id: chatId,
+    text: `<b>Статистика ÉTERNEL</b>\n\nВсего бронирований: ${total ?? 0}\nПодтверждено: ${confirmed ?? 0}\nОтменено: ${cancelled ?? 0}\nОплаченная сумма по бронированиям: ${paidTotal.toLocaleString("ru-RU")} ₽\n\nСумма рассчитана по текущим записям со статусом оплаты «paid».`,
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: [[{ text: "Главное меню", callback_data: "home" }]] },
+  };
+  if (messageId) await telegram("editMessageText", { ...payload, message_id: messageId });
+  else await telegram("sendMessage", payload);
+}
+
+async function showSettings(chatId: number, messageId?: number) {
+  const { data, error } = await supabase.from("site_settings").select("setting_key,setting_value").order("setting_key");
+  if (error) throw error;
+  const visible = new Set(["restaurant_timezone", "operating_mode", "minimum_booking_lead_minutes", "prepayment_mode", "payment_mode", "loyalty_accrual_percent", "loyalty_expiry_months", "tips_enabled", "guest_registration_required"]);
+  const lines = (data ?? []).filter((item: any) => visible.has(item.setting_key)).map((item: any) =>
+    `• ${escapeHtml(item.setting_key)}: ${escapeHtml(typeof item.setting_value === "object" ? JSON.stringify(item.setting_value) : item.setting_value)}`
+  );
+  const payload = {
+    chat_id: chatId,
+    text: `<b>Основные настройки</b>\n\n${lines.join("\n") || "Настройки не найдены."}\n\nИзменение параметров будет добавлено в следующих этапах админки.`,
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: [[{ text: "Главное меню", callback_data: "home" }]] },
+  };
+  if (messageId) await telegram("editMessageText", { ...payload, message_id: messageId });
+  else await telegram("sendMessage", payload);
+}
+
+async function handleUpdate(update: any) {
+  const message = update.message;
+  const callback = update.callback_query;
+  const from = message?.from ?? callback?.from;
+  const chatId = message?.chat?.id ?? callback?.message?.chat?.id;
+  const userId = String(from?.id ?? "");
+  if (!userId || !ADMIN_IDS.has(userId) || !chatId) return;
+
+  if (message?.text?.startsWith("/start") || message?.text?.startsWith("/menu")) {
+    await sendMenu(chatId);
+    return;
+  }
+
+  if (!callback) return;
+  await telegram("answerCallbackQuery", { callback_query_id: callback.id });
+  const data = String(callback.data ?? "");
+  const messageId = callback.message?.message_id;
+
+  if (data === "home") return sendMenu(chatId, messageId);
+  if (data === "tables") return showTables(chatId, messageId);
+  if (data === "stats") return showStats(chatId, messageId);
+  if (data === "settings") return showSettings(chatId, messageId);
+  if (data.startsWith("bookings:")) {
+    const offset = Math.max(0, Number(data.split(":")[1]) || 0);
+    return showBookings(chatId, offset, messageId);
+  }
+  if (data.startsWith("visit:") || data.startsWith("noshow:")) {
+    const [, bookingId] = data.split(":");
+    const attendance_status = data.startsWith("visit:") ? "visited" : "no_show";
+    const { error } = await supabase.from("bookings")
+      .update({ attendance_status })
+      .eq("id", bookingId)
+      .eq("status", "confirmed")
+      .eq("attendance_status", "not_marked");
+    if (error) throw error;
+    return showBookings(chatId, 0, messageId);
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  if (!BOT_TOKEN || !WEBHOOK_SECRET || ADMIN_IDS.size === 0) {
+    return json({ error: "telegram_admin_not_configured" }, 503);
+  }
+  const suppliedSecret = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
+  if (suppliedSecret.length !== WEBHOOK_SECRET.length) return json({ error: "unauthorized" }, 401);
+  const encoder = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(suppliedSecret)),
+    crypto.subtle.digest("SHA-256", encoder.encode(WEBHOOK_SECRET)),
+  ]);
+  const left = new Uint8Array(a);
+  const right = new Uint8Array(b);
+  let mismatch = 0;
+  for (let i = 0; i < left.length; i++) mismatch |= left[i] ^ right[i];
+  if (mismatch !== 0) return json({ error: "unauthorized" }, 401);
+
+  try {
+    const update = await req.json();
+    await handleUpdate(update);
+    return json({ ok: true });
+  } catch (error) {
+    console.error("eternel-admin-bot error", error instanceof Error ? error.message : "unknown");
+    return json({ ok: false }, 200);
+  }
+});
