@@ -26,7 +26,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (()=>{
-if(!window.THREE)return;
+const hasThree=!!window.THREE;
 const $=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SUPABASE_URL="https://ctipekgzdbnlrtqexabn.supabase.co";
 const SUPABASE_PUBLIC_KEY="sb_publishable_rAIFPWhFXVSpfq4y1s7PCQ_HFFOmIkU";
@@ -36,16 +36,18 @@ function storagePublicUrl(path){return SUPABASE_URL+"/storage/v1/object/public/e
 async function loadHeroBanner(){
  try{
   const headers={apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+SUPABASE_PUBLIC_KEY};
-  const res=await fetch(SUPABASE_URL+"/rest/v1/site_settings?select=setting_value&setting_key=eq.hero_banner_url&is_public=eq.true",{headers});
+  const res=await fetch(SUPABASE_URL+"/rest/v1/site_settings?select=setting_value,updated_at&setting_key=eq.hero_banner_url&is_public=eq.true",{headers,cache:"no-store"});
   if(!res.ok)throw new Error("hero_setting_http_"+res.status);
   const rows=await res.json();
   const path=rows[0]?.setting_value;
   if(typeof path==="string"&&path.startsWith("hero/banner/")){
-   const url=storagePublicUrl(path);
+   const url=storagePublicUrl(path)+"?v="+encodeURIComponent(rows[0]?.updated_at||Date.now());
    document.querySelector(".hero").style.setProperty("--hero-background",'url("'+url.replace(/"/g,"%22")+'")');
   }
  }catch(error){console.warn("ÉTERNEL hero banner setting unavailable",error)}
 }
+loadHeroBanner();
+if(!hasThree)return;
 async function loadPublicTablePhotos(){
  try{
   const headers={apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+SUPABASE_PUBLIC_KEY};
