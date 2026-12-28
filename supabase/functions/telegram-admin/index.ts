@@ -242,7 +242,7 @@ async function saveHeroBannerPhoto(userId: string, chatId: number, message: any)
   }
   const file = await telegram("getFile", { file_id: photo.file_id });
   const filePath = String(file?.file_path ?? "");
-  if (!/^photos\\//.test(filePath)) throw new Error("telegram_banner_path_invalid");
+  if (!filePath.startsWith("photos/")) throw new Error("telegram_banner_path_invalid");
   const ext = (filePath.split(".").pop() ?? "jpg").toLowerCase();
   const contentType = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
   const download = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${filePath}`);
