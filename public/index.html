@@ -46,7 +46,7 @@ async function loadPublicTablePhotos(){
   const photos=await photoRes.json();
   for(const p of photos){if(!photoByTable.has(p.table_id))photoByTable.set(p.table_id,[]);photoByTable.get(p.table_id).push({...p,url:storagePublicUrl(p.storage_path)})}
   document.querySelectorAll(".table-card[data-table]").forEach(card=>{
-   const t=tables[Number(card.dataset.table)];if(!t)return;
+   const t=tables.find(item=>Number(item.sort_order)===Number(card.dataset.table)+1);if(!t)return;
    card.dataset.tableId=t.id;card.querySelector("h3").textContent=t.name;
    const gallery=photoByTable.get(t.id)||[];if(!gallery.length)return;
    const cover=gallery.find(p=>p.is_cover)||gallery[0];
