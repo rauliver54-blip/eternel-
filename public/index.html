@@ -25,6 +25,33 @@ nav{animation:eternelFadeIn .65s ease-out both}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
  .motion-reveal{opacity:1!important;transform:none!important}
 }
+
+/* ÉTERNEL · restrained iOS Liquid Glass treatment */
+nav{background:linear-gradient(110deg,rgba(57,27,39,.72),rgba(28,11,20,.64) 52%,rgba(66,34,43,.68));-webkit-backdrop-filter:blur(26px) saturate(165%);backdrop-filter:blur(26px) saturate(165%);border-bottom:1px solid rgba(255,235,220,.16);box-shadow:0 8px 30px rgba(5,0,3,.22),inset 0 1px 0 rgba(255,255,255,.11)}
+nav::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,245,235,.35),transparent);pointer-events:none}
+.navlinks a{position:relative;padding:7px 11px;border:1px solid transparent;border-radius:999px;transition:color .25s ease,background .25s ease,border-color .25s ease,box-shadow .25s ease}
+.navlinks a:hover,.navlinks a:focus-visible{color:#fff4e9;background:rgba(255,245,238,.10);border-color:rgba(255,245,238,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 14px rgba(0,0,0,.12);outline:none}
+.btn{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(135deg,rgba(245,207,153,.94),rgba(205,145,82,.88));border:1px solid rgba(255,244,225,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.58),inset 0 -1px 0 rgba(110,58,29,.16),0 8px 24px rgba(4,0,2,.24);transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,filter .28s ease}
+.btn::before{content:"";position:absolute;inset:1px 1px 52%;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.27),rgba(255,255,255,0));pointer-events:none;z-index:-1}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 30px rgba(4,0,2,.3)}
+.btn:active{transform:translateY(0) scale(.985)}
+.outline,.modal-top button{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.055) 58%,rgba(120,64,82,.13));color:#f8eae1;border:1px solid rgba(255,239,228,.32);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.045),0 7px 22px rgba(0,0,0,.22);transition:background .25s ease,border-color .25s ease,transform .25s ease,box-shadow .25s ease}
+.outline:hover,.modal-top button:hover{background:rgba(255,255,255,.19);border-color:rgba(255,239,228,.55);transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 26px rgba(0,0,0,.26)}
+.table-card{position:relative;background:linear-gradient(145deg,rgba(74,39,53,.66),rgba(35,13,25,.78) 55%,rgba(24,8,17,.82));border-color:rgba(221,174,156,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.28)}
+.table-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.055),transparent 32%,transparent 72%,rgba(226,172,98,.035))}
+.table-card:hover{border-color:rgba(232,190,157,.56);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 20px 42px rgba(0,0,0,.34)}
+.panel{background:linear-gradient(145deg,rgba(67,34,48,.58),rgba(35,13,25,.72) 58%,rgba(25,8,17,.78));border:1px solid rgba(225,183,168,.24);-webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 34px rgba(0,0,0,.18)}
+.empty,.contact-placeholder,.gallery div{background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border-color:rgba(235,203,187,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+input,select,textarea{background:rgba(22,7,15,.62);border-color:rgba(225,183,168,.28);box-shadow:inset 0 1px 4px rgba(0,0,0,.2),0 1px 0 rgba(255,255,255,.035);transition:border-color .22s ease,box-shadow .22s ease,background .22s ease}
+input:focus,select:focus,textarea:focus{outline:none;background:rgba(33,12,22,.78);border-color:rgba(232,190,157,.7);box-shadow:0 0 0 3px rgba(226,172,98,.10),inset 0 1px 4px rgba(0,0,0,.18)}
+.modal{background:rgba(13,4,9,.78);-webkit-backdrop-filter:blur(24px) saturate(125%);backdrop-filter:blur(24px) saturate(125%)}
+.modal-top{position:sticky;top:-14px;z-index:5;padding:8px 0 14px}
+.modal-top button{background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(255,255,255,.07))}
+.photo-thumbnails{padding:8px 9px 10px;border:1px solid rgba(255,239,228,.12);border-radius:16px;background:rgba(22,7,15,.34);-webkit-backdrop-filter:blur(16px) saturate(145%);backdrop-filter:blur(16px) saturate(145%)}
+footer{border-top-color:rgba(235,203,187,.18)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){nav,.outline,.modal-top button,.panel,.photo-thumbnails{background:rgba(37,14,26,.96)}}
+@media(max-width:560px){nav{background:linear-gradient(110deg,rgba(48,21,33,.88),rgba(25,8,17,.84))}.navlinks a{padding:6px 8px}.panel{border-radius:16px}}
+
 </style></head><body>
 <nav><a class="logo" href="#top">ÉTERNEL</a><div class="navlinks"><a href="#tables">Столики</a><a href="#menu">Меню</a><a href="#services">Услуги</a><a href="#atmosphere">Атмосфера</a><a href="#booking">Бронирование</a><a href="#contacts">Контакты</a></div></nav>
 <header class="hero" id="top"><canvas id="hero3d" aria-label="Анимированная трёхмерная сцена столика"></canvas><div class="hero-content"><div class="eyebrow">Ресторан для двоих · Нижний Новгород</div><h1>ÉTERNEL</h1><p>Шесть отдельных пространств. Два гостя. Вечер, который принадлежит только вам.</p><a class="btn" href="#booking">Забронировать вечер</a></div></header>
