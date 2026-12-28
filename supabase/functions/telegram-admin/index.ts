@@ -148,6 +148,122 @@ async function setTableSession(userId: string, state: string, tableId: string) {
   }, { onConflict: "telegram_user_id" });
   if (error) throw error;
 }
+async function setPhotoSession(userId: string, tableId: string) {
+  const { error } = await supabase.from("telegram_admin_sessions").upsert({
+    telegram_user_id: Number(userId),
+    state: "table_photos",
+    payload: { table_id: tableId },
+    expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+  }, { onConflict: "telegram_user_id" });
+  if (error) throw error;
+}
+
+async function finishPhotoSession(userId: string) {
+  const { error } = await supabase.from("telegram_admin_sessions")
+    .delete().eq("telegram_user_id", Number(userId));
+  if (error) throw error;
+}
+
+async function saveTablePhoto(userId: string, chatId: number, message: any) {
+  const { data: session, error: sessionError } = await supabase.from("telegram_admin_sessions")
+    .select("state,payload,expires_at")
+    .eq("telegram_user_id", Number(userId)).maybeSingle();
+  if (sessionError) throw sessionError;
+  if (!session || session.state !== "table_photos" || new Date(session.expires_at).getTime() < Date.now()) return false;
+
+  const tableId = String(session.payload?.table_id ?? "");
+  if (!tableId) return false;
+  const photos = Array.isArray(message.photo) ? message.photo : [];
+  if (!photos.length) return false;
+  const photo = photos.reduce((best: any, item: any) =>
+    Number(item.file_size ?? 0) > Number(best.file_size ?? 0) ? item : best, photos[0]);
+  if (Number(photo.file_size ?? 0) > 15 * 1024 * 1024) {
+    await telegram("sendMessage", { chat_id: chatId, text: "Файл больше 15 МБ. Отправьте фотографию меньшего размера." });
+    return true;
+  }
+
+  const file = await telegram("getFile", { file_id: photo.file_id });
+  const filePath = String(file?.file_path ?? "");
+  if (!filePath || !/^photos\//.test(filePath)) throw new Error("telegram_photo_path_invalid");
+  const ext = (filePath.split(".").pop() ?? "jpg").toLowerCase();
+  const contentType = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+  const download = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${filePath}`);
+  if (!download.ok) throw new Error("telegram_photo_download_failed");
+  const bytes = new Uint8Array(await download.arrayBuffer());
+  if (bytes.byteLength === 0 || bytes.byteLength > 15 * 1024 * 1024) {
+    await telegram("sendMessage", { chat_id: chatId, text: "Не удалось принять фото: допустимый размер — до 15 МБ." });
+    return true;
+  }
+
+  const { count, error: countError } = await supabase.from("table_photos")
+    .select("id", { count: "exact", head: true }).eq("table_id", tableId);
+  if (countError) throw countError;
+  const order = count ?? 0;
+  const storagePath = `tables/${tableId}/${crypto.randomUUID()}.${ext}`;
+  const { error: uploadError } = await supabase.storage.from("eternel-media")
+    .upload(storagePath, bytes, { contentType, cacheControl: "31536000", upsert: false });
+  if (uploadError) throw uploadError;
+
+  const { error: insertError } = await supabase.from("table_photos").insert({
+    table_id: tableId,
+    storage_path: storagePath,
+    alt_text: `Фото столика`,
+    sort_order: order,
+    is_cover: order === 0,
+    is_public: true,
+  });
+  if (insertError) {
+    await supabase.storage.from("eternel-media").remove([storagePath]);
+    throw insertError;
+  }
+
+  const { data: table } = await supabase.from("restaurant_tables").select("name").eq("id", tableId).maybeSingle();
+  await telegram("sendMessage", {
+    chat_id: chatId,
+    text: `Фото сохранено для «${escapeHtml(table?.name ?? "столика")}». Всего фотографий: ${order + 1}. ${order === 0 ? "Это главное фото карточки." : "Фото добавлено в галерею карточки."}\nОтправьте следующее фото или нажмите «Завершить загрузку».`,
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: [[{ text: "Завершить загрузку", callback_data: `table_photos:done:${tableId}` }]] },
+  });
+  return true;
+}
+
+async function showTablePhotos(chatId: number, tableId: string) {
+  const { data: rows, error } = await supabase.from("table_photos")
+    .select("id,sort_order,is_cover").eq("table_id", tableId).order("sort_order", { ascending: true });
+  if (error) throw error;
+  const keyboard: any[] = [];
+  for (const row of rows ?? []) {
+    keyboard.push([{ text: `Удалить фото ${row.sort_order + 1}${row.is_cover ? " · главное" : ""}`, callback_data: `table_photo:delete:${row.id}:${tableId}` }]);
+  }
+  keyboard.push([{ text: "← К карточке столика", callback_data: `table:${tableId}` }]);
+  await telegram("sendMessage", {
+    chat_id: chatId,
+    text: `<b>Фотографии столика</b>\nВсего: ${rows?.length ?? 0}\nПервое фото используется как главное, остальные — в галерее карточки.`,
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: keyboard },
+  });
+}
+
+async function deleteTablePhoto(photoId: string, tableId: string) {
+  const { data: photo, error } = await supabase.from("table_photos")
+    .select("id,storage_path,is_cover,sort_order").eq("id", photoId).eq("table_id", tableId).maybeSingle();
+  if (error) throw error;
+  if (!photo) return;
+  const { error: deleteError } = await supabase.from("table_photos").delete().eq("id", photoId);
+  if (deleteError) throw deleteError;
+  const { error: storageError } = await supabase.storage.from("eternel-media").remove([photo.storage_path]);
+  if (storageError) console.error("table photo storage cleanup failed");
+  const { data: remaining, error: remainingError } = await supabase.from("table_photos")
+    .select("id,storage_path,sort_order").eq("table_id", tableId).order("sort_order", { ascending: true });
+  if (remainingError) throw remainingError;
+  for (let i = 0; i < (remaining ?? []).length; i++) {
+    const row = remaining![i];
+    const { error: updateError } = await supabase.from("table_photos")
+      .update({ sort_order: i, is_cover: i === 0 }).eq("id", row.id);
+    if (updateError) throw updateError;
+  }
+}
+
 
 async function showTableDetail(chatId: number, tableId: string, messageId?: number) {
   const { data: table, error } = await supabase.from("restaurant_tables")
@@ -155,8 +271,13 @@ async function showTableDetail(chatId: number, tableId: string, messageId?: numb
     .eq("id", tableId).maybeSingle();
   if (error) throw error;
   if (!table) return;
-  const text = `<b>${escapeHtml(table.name)}</b>\\nТип: ${escapeHtml(table.table_type ?? "не задан")}\\nЦена: ${Number(table.base_hourly_price).toLocaleString("ru-RU")} ₽/час\\nПорядок: ${table.sort_order}\\nСайт: ${table.is_public ? "опубликован" : "скрыт"}\\nСтатус: ${table.is_active ? "активен" : "выключен"}\\n\\nОписание: ${escapeHtml(table.description || "не заполнено")}`;
+  const { count: photoCount, error: photoCountError } = await supabase.from("table_photos")
+    .select("id", { count: "exact", head: true }).eq("table_id", table.id);
+  if (photoCountError) throw photoCountError;
+  const text = `<b>${escapeHtml(table.name)}</b>\\nТип: ${escapeHtml(table.table_type ?? "не задан")}\\nЦена: ${Number(table.base_hourly_price).toLocaleString("ru-RU")} ₽/час\\nПорядок: ${table.sort_order}\\nСайт: ${table.is_public ? "опубликован" : "скрыт"}\\nСтатус: ${table.is_active ? "активен" : "выключен"}\\nФото: ${photoCount ?? 0}\\n\\nОписание: ${escapeHtml(table.description || "не заполнено")}`;
   const keyboard = [
+    [{ text: "Добавить фотографии", callback_data: `table_photos:add:${table.id}` }],
+    [{ text: `Управление фотографиями (${photoCount ?? 0})`, callback_data: `table_photos:list:${table.id}` }],
     [{ text: "Изменить цену", callback_data: `table_edit:price:${table.id}` }],
     [{ text: "Изменить название", callback_data: `table_edit:name:${table.id}` }],
     [{ text: "Изменить тип", callback_data: `table_edit:type:${table.id}` }],
@@ -277,6 +398,11 @@ async function handleUpdate(update: any) {
   }, { onConflict: "telegram_user_id" });
   if (adminError) throw adminError;
 
+  if (message?.photo?.length) {
+    const handled = await saveTablePhoto(userId, chatId, message);
+    if (handled) return;
+  }
+
   if (message?.text && !message.text.startsWith("/start") && !message.text.startsWith("/menu")) {
     const handled = await handleTableText(userId, chatId, message.text);
     if (handled) return;
@@ -292,6 +418,25 @@ async function handleUpdate(update: any) {
   const data = String(callback.data ?? "");
   const messageId = callback.message?.message_id;
 
+  if (data.startsWith("table_photos:add:")) {
+    const tableId = data.slice("table_photos:add:".length);
+    await setPhotoSession(userId, tableId);
+    await telegram("sendMessage", { chat_id: chatId, text: "Отправьте фотографии этого столика. Первое загруженное фото станет главным, остальные попадут в галерею. Можно отправить несколько фото одним альбомом. Загрузка действует 60 минут.", reply_markup: { inline_keyboard: [[{ text: "Завершить загрузку", callback_data: `table_photos:done:${tableId}` }]] } });
+    return;
+  }
+  if (data.startsWith("table_photos:list:")) return showTablePhotos(chatId, data.slice("table_photos:list:".length));
+  if (data.startsWith("table_photos:done:")) {
+    const tableId = data.slice("table_photos:done:".length);
+    await finishPhotoSession(userId);
+    await showTableDetail(chatId, tableId);
+    return;
+  }
+  if (data.startsWith("table_photo:delete:")) {
+    const [, , photoId, tableId] = data.split(":");
+    await deleteTablePhoto(photoId, tableId);
+    await showTablePhotos(chatId, tableId);
+    return;
+  }
   if (data.startsWith("table:")) return showTableDetail(chatId, data.slice(6), messageId);
   if (data.startsWith("table_edit:")) {
     const [, field, tableId] = data.split(":");
