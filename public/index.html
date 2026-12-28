@@ -69,6 +69,24 @@ footer{border-top-color:rgba(235,203,187,.18)}
 .package-empty,.service-empty{grid-column:1/-1}
 @media(max-width:650px){.package-grid,.service-grid{grid-template-columns:1fr}.package-card,.service-card{padding:20px;min-height:unset}.package-heading,.service-heading{margin-top:32px}}
 
+
+.menu-note{display:flex;align-items:center;gap:9px;color:var(--mute);font-size:11px;letter-spacing:.035em;margin:-14px 0 18px}
+.menu-note span{color:var(--acc)}
+.menu-categories{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:3px 1px 12px;margin-bottom:10px}
+.menu-categories::-webkit-scrollbar{display:none}
+.menu-category{flex:0 0 auto;padding:10px 16px!important;border:1px solid rgba(221,174,156,.24)!important;border-radius:999px!important;background:rgba(255,255,255,.035)!important;color:#d8c2c5!important;font-size:10px!important;letter-spacing:.08em!important;text-transform:none!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07);transition:background .2s ease,border-color .2s ease,color .2s ease}
+.menu-category[aria-pressed="true"]{background:linear-gradient(135deg,rgba(174,112,91,.34),rgba(75,30,48,.7))!important;border-color:rgba(226,172,98,.65)!important;color:#fff0e3!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 5px 16px rgba(0,0,0,.18)}
+.menu-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.menu-item{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:19px 20px;border:1px solid rgba(221,174,156,.2);border-radius:16px;background:linear-gradient(145deg,rgba(64,31,44,.54),rgba(28,9,18,.78));box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 26px rgba(0,0,0,.14);animation:menuFade .28s ease both}
+.menu-item h3{font:500 25px/1.08 'Cormorant Garamond',Georgia,serif;color:#f2e3d9}
+.menu-item p{margin:0;color:var(--mute);font-size:12px;line-height:1.55}
+.menu-item-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:7px}
+.menu-item-price{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--acc);white-space:nowrap}
+.menu-item-tag{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:#c9aaa6}
+.menu-item-empty{grid-column:1/-1}
+@keyframes menuFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:650px){.menu-items{grid-template-columns:1fr}.menu-item{padding:17px 18px}.menu-item h3{font-size:24px}}
+
 </style></head><body>
 <nav><a class="logo" href="#top">ÉTERNEL</a><div class="navlinks"><a href="#tables">Столики</a><a href="#menu">Меню</a><a href="#services">Услуги</a><a href="#atmosphere">Атмосфера</a><a href="#booking">Бронирование</a><a href="#contacts">Контакты</a></div></nav>
 <header class="hero" id="top"><canvas id="hero3d" aria-label="Анимированная трёхмерная сцена столика"></canvas><div class="hero-content"><div class="eyebrow">Ресторан для двоих · Нижний Новгород</div><h1>ÉTERNEL</h1><p>Шесть отдельных пространств. Два гостя. Вечер, который принадлежит только вам.</p><a class="btn" href="#booking">Забронировать вечер</a></div></header>
@@ -81,7 +99,7 @@ footer{border-top-color:rgba(235,203,187,.18)}
 <article class="table-card" data-table="4"><canvas id="table4"></canvas><h3>Столик 5</h3><p class="placeholder">Описание и стоимость будут добавлены</p></article>
 <article class="table-card" data-table="5"><canvas id="table5"></canvas><h3>Столик 6</h3><p class="placeholder">Описание и стоимость будут добавлены</p></article>
 </div></section>
-<section id="menu"><div class="eyebrow">Вкус вечера</div><h2>Меню</h2><p class="intro">Блюда основного меню включены для обоих гостей на всё оплаченное время. Напитки и особые позиции оплачиваются отдельно. Заказ — по QR-коду на столике или через официанта.</p><div class="panel"><div class="empty">Состав меню будет добавлен через Telegram-бота</div></div></section>
+<section id="menu"><div class="eyebrow">Вкус вечера</div><h2>Меню</h2><p class="intro">Все блюда основного меню включены в бронирование для обоих гостей. Напитки оплачиваются отдельно.</p><div class="menu-note"><span>✦</span> Выберите раздел, чтобы посмотреть блюда и напитки.</div><div class="menu-categories" id="menuCategories" role="group" aria-label="Разделы меню"></div><div class="menu-items" id="menuItems" aria-live="polite"><div class="panel empty">Загружаем меню…</div></div></section>
 <section id="services"><div class="eyebrow">Особенные детали</div><h2>Сюрпризы и услуги</h2><p class="intro">Добавьте к вечеру цветы, оформление или особенный сюрприз.</p><div class="package-heading"><div class="eyebrow">Готовые решения</div><h3>Пакеты для двоих</h3><p class="intro">Продуманные сочетания деталей для вашего особенного вечера.</p></div><div class="package-grid" id="packageGrid"><div class="panel empty">Загружаем пакеты…</div></div><div class="service-heading"><div class="eyebrow">По отдельности</div><h3>Дополнительные услуги</h3></div><div class="service-grid" id="serviceGrid"><div class="panel empty">Загружаем услуги…</div></div></section>
 <section id="booking"><div class="eyebrow">Ваш вечер</div><h2>Бронирование</h2><p class="intro">Структура выбора сохранена: столик, дата, продолжительность, свободное время, дополнительные услуги и данные гостя. Форма будет подключена к реальному расписанию и оплате после настройки.</p><div class="panel"><div class="booking-grid"><div><label for="table">Столик</label><select id="table" disabled><option>Столики будут доступны после настройки</option></select></div><div><label for="date">Дата</label><input id="date" type="date" disabled></div><div><label>Продолжительность</label><div class="empty">Варианты времени будут добавлены</div></div><div><label>Свободное время</label><div class="empty">Расписание пока не загружено</div></div><div><label>Дополнительные услуги</label><div class="empty">Услуги пока не добавлены</div></div><div><label for="guest">Ваше имя</label><input id="guest" placeholder="Имя гостя" disabled></div><div><label for="phone">Телефон</label><input id="phone" type="tel" placeholder="+7" disabled></div><div><label for="comment">Комментарий</label><textarea id="comment" rows="2" placeholder="Пожелания к вечеру" disabled></textarea></div></div><div class="total">— ₽</div><button disabled>Оплатить бронирование</button><p class="placeholder">Бронирование будет включено после подключения реального расписания и платёжного процесса.</p></div></section>
 <section id="atmosphere"><div class="eyebrow">Настроение</div><h2>Атмосфера</h2><p class="intro">Фотографии ресторана будут добавлены через Telegram-бота.</p><div class="gallery"><div>Фотография 01</div><div>Фотография 02</div><div>Фотография 03</div></div></section>
@@ -146,6 +164,53 @@ async function loadPackagesAndServices(){
  }catch(error){console.warn("ÉTERNEL services unavailable",error);serviceGrid.innerHTML='<div class="panel empty service-empty">Не удалось загрузить услуги.</div>'}
 }
 loadPackagesAndServices();
+
+async function loadRestaurantMenu(){
+ const categoriesEl=document.getElementById("menuCategories");
+ const itemsEl=document.getElementById("menuItems");
+ if(!categoriesEl||!itemsEl)return;
+ const headers={apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+SUPABASE_PUBLIC_KEY,Accept:"application/json"};
+ try{
+  const [catResponse,itemResponse]=await Promise.all([
+   fetch(SUPABASE_URL+"/rest/v1/menu_categories?select=id,name,sort_order&is_active=eq.true&order=sort_order.asc",{headers,cache:"no-store"}),
+   fetch(SUPABASE_URL+"/rest/v1/menu_items?select=id,category_id,name,description,price,is_included,is_premium,sort_order&is_active=eq.true&order=sort_order.asc",{headers,cache:"no-store"})
+  ]);
+  if(!catResponse.ok||!itemResponse.ok)throw new Error("menu_http_"+catResponse.status+"_"+itemResponse.status);
+  const categories=await catResponse.json(),items=await itemResponse.json();
+  const available=categories.map(c=>({...c,items:items.filter(item=>item.category_id===c.id)})).filter(c=>c.items.length);
+  categoriesEl.replaceChildren();itemsEl.replaceChildren();
+  if(!available.length){
+   const empty=document.createElement("div");empty.className="panel empty menu-item-empty";empty.textContent="Меню скоро появится.";itemsEl.append(empty);return;
+  }
+  let activeCategory=available[0].id;
+  const renderItems=()=>{
+   categoriesEl.querySelectorAll("button").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.category===activeCategory)));
+   itemsEl.replaceChildren();
+   const category=available.find(c=>c.id===activeCategory);
+   category.items.forEach(item=>{
+    const card=document.createElement("article");card.className="menu-item";
+    const title=document.createElement("h3");title.textContent=item.name;card.append(title);
+    if(item.description){const description=document.createElement("p");description.textContent=item.description;card.append(description)}
+    const meta=document.createElement("div");meta.className="menu-item-meta";
+    const tag=document.createElement("span");tag.className="menu-item-tag";tag.textContent=item.is_included?"Включено в бронирование":(item.is_premium?"Особая позиция":"Напитки");
+    const price=document.createElement("span");price.className="menu-item-price";price.textContent=item.is_included?"Для двоих":Number(item.price).toLocaleString("ru-RU")+" ₽";
+    meta.append(tag,price);card.append(meta);itemsEl.append(card);
+   });
+  };
+  available.forEach(category=>{
+   const button=document.createElement("button");button.type="button";button.className="menu-category";
+   button.dataset.category=category.id;button.textContent=category.name;button.setAttribute("aria-pressed","false");
+   button.addEventListener("click",()=>{activeCategory=category.id;renderItems()});
+   categoriesEl.append(button);
+  });
+  renderItems();
+ }catch(error){
+  console.warn("ÉTERNEL menu unavailable",error);
+  itemsEl.innerHTML='<div class="panel empty menu-item-empty">Не удалось загрузить меню. Попробуйте обновить страницу.</div>';
+ }
+}
+loadRestaurantMenu();
+
 
 async function loadPublicTablePhotos(){
  try{
