@@ -155,7 +155,7 @@ async function loadPackagesAndServices(){
   const rows=await res.json();packageGrid.replaceChildren();
   if(!rows.length){const empty=document.createElement("div");empty.className="panel empty package-empty";empty.textContent="Готовые пакеты скоро появятся.";packageGrid.append(empty)}
   rows.forEach(p=>{
-   const card=document.createElement("article");card.className="package-card motion-reveal";
+   const card=document.createElement("article");card.className="package-card motion-reveal is-visible";
    if(p.image_path){const img=document.createElement("img");img.className="package-image";img.loading="lazy";img.alt=p.name;img.src=storagePublicUrl(p.image_path);card.append(img)}
    const title=document.createElement("h4");title.textContent=p.name;card.append(title);
    const desc=document.createElement("p");desc.className="package-description";desc.textContent=p.description||"";card.append(desc);
@@ -169,7 +169,7 @@ async function loadPackagesAndServices(){
   const rows=await res.json();serviceGrid.replaceChildren();
   if(!rows.length){const empty=document.createElement("div");empty.className="panel empty service-empty";empty.textContent="Индивидуальные услуги скоро появятся.";serviceGrid.append(empty)}
   rows.forEach(s=>{
-   const card=document.createElement("article");card.className="service-card motion-reveal";
+   const card=document.createElement("article");card.className="service-card motion-reveal is-visible";
    if(s.image_path){const img=document.createElement("img");img.className="service-image";img.loading="lazy";img.alt=s.name;img.src=storagePublicUrl(s.image_path);card.append(img)}
    const title=document.createElement("h4");title.textContent=s.name;card.append(title);
    const desc=document.createElement("p");desc.className="service-description";desc.textContent=s.description||"";card.append(desc);
