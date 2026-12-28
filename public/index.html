@@ -52,6 +52,23 @@ footer{border-top-color:rgba(235,203,187,.18)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){nav,.outline,.modal-top button,.panel,.photo-thumbnails{background:rgba(37,14,26,.96)}}
 @media(max-width:560px){nav{background:linear-gradient(110deg,rgba(48,21,33,.88),rgba(25,8,17,.84))}.navlinks a{padding:6px 8px}.panel{border-radius:16px}}
 
+
+.package-heading,.service-heading{margin:42px 0 18px}
+.package-heading h3,.service-heading h3{font-size:clamp(28px,4vw,38px);margin:5px 0 8px}
+.package-grid,.service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.package-card,.service-card{position:relative;overflow:hidden;border:1px solid rgba(221,174,156,.26);border-radius:20px;background:linear-gradient(145deg,rgba(74,39,53,.72),rgba(35,13,25,.88) 58%,rgba(24,8,17,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.25);padding:24px;display:flex;flex-direction:column;gap:12px;min-height:230px}
+.package-card::before,.service-card::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,240,226,.34),transparent)}
+.package-card h4,.service-card h4{font:500 29px/1.05 'Cormorant Garamond',Georgia,serif;margin:0}
+.package-card p,.service-card p{margin:0;color:var(--mute);font-size:13px}
+.package-contents{display:grid;gap:7px;margin:4px 0 6px;padding:0;list-style:none}
+.package-contents li{font-size:12px;color:#ead8ce;display:flex;gap:9px;align-items:flex-start}
+.package-contents li::before{content:"✦";color:var(--acc);font-size:10px;margin-top:2px}
+.package-price,.service-price{font:500 28px/1 'Cormorant Garamond',Georgia,serif;color:var(--acc);margin-top:auto;padding-top:10px}
+.package-image,.service-image{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:13px;border:1px solid rgba(255,239,228,.15)}
+.package-card .package-description,.service-card .service-description{min-height:40px}
+.package-empty,.service-empty{grid-column:1/-1}
+@media(max-width:650px){.package-grid,.service-grid{grid-template-columns:1fr}.package-card,.service-card{padding:20px;min-height:unset}.package-heading,.service-heading{margin-top:32px}}
+
 </style></head><body>
 <nav><a class="logo" href="#top">ÉTERNEL</a><div class="navlinks"><a href="#tables">Столики</a><a href="#menu">Меню</a><a href="#services">Услуги</a><a href="#atmosphere">Атмосфера</a><a href="#booking">Бронирование</a><a href="#contacts">Контакты</a></div></nav>
 <header class="hero" id="top"><canvas id="hero3d" aria-label="Анимированная трёхмерная сцена столика"></canvas><div class="hero-content"><div class="eyebrow">Ресторан для двоих · Нижний Новгород</div><h1>ÉTERNEL</h1><p>Шесть отдельных пространств. Два гостя. Вечер, который принадлежит только вам.</p><a class="btn" href="#booking">Забронировать вечер</a></div></header>
@@ -65,7 +82,7 @@ footer{border-top-color:rgba(235,203,187,.18)}
 <article class="table-card" data-table="5"><canvas id="table5"></canvas><h3>Столик 6</h3><p class="placeholder">Описание и стоимость будут добавлены</p></article>
 </div></section>
 <section id="menu"><div class="eyebrow">Вкус вечера</div><h2>Меню</h2><p class="intro">Блюда основного меню включены для обоих гостей на всё оплаченное время. Напитки и особые позиции оплачиваются отдельно. Заказ — по QR-коду на столике или через официанта.</p><div class="panel"><div class="empty">Состав меню будет добавлен через Telegram-бота</div></div></section>
-<section id="services"><div class="eyebrow">Особенные детали</div><h2>Сюрпризы и услуги</h2><p class="intro">Дополнительные услуги и варианты оформления появятся здесь после настройки.</p><div class="panel"><div class="empty">Раздел услуг пока не заполнен</div></div></section>
+<section id="services"><div class="eyebrow">Особенные детали</div><h2>Сюрпризы и услуги</h2><p class="intro">Добавьте к вечеру цветы, оформление или особенный сюрприз.</p><div class="package-heading"><div class="eyebrow">Готовые решения</div><h3>Пакеты для двоих</h3><p class="intro">Продуманные сочетания деталей для вашего особенного вечера.</p></div><div class="package-grid" id="packageGrid"><div class="panel empty">Загружаем пакеты…</div></div><div class="service-heading"><div class="eyebrow">По отдельности</div><h3>Дополнительные услуги</h3></div><div class="service-grid" id="serviceGrid"><div class="panel empty">Загружаем услуги…</div></div></section>
 <section id="booking"><div class="eyebrow">Ваш вечер</div><h2>Бронирование</h2><p class="intro">Структура выбора сохранена: столик, дата, продолжительность, свободное время, дополнительные услуги и данные гостя. Форма будет подключена к реальному расписанию и оплате после настройки.</p><div class="panel"><div class="booking-grid"><div><label for="table">Столик</label><select id="table" disabled><option>Столики будут доступны после настройки</option></select></div><div><label for="date">Дата</label><input id="date" type="date" disabled></div><div><label>Продолжительность</label><div class="empty">Варианты времени будут добавлены</div></div><div><label>Свободное время</label><div class="empty">Расписание пока не загружено</div></div><div><label>Дополнительные услуги</label><div class="empty">Услуги пока не добавлены</div></div><div><label for="guest">Ваше имя</label><input id="guest" placeholder="Имя гостя" disabled></div><div><label for="phone">Телефон</label><input id="phone" type="tel" placeholder="+7" disabled></div><div><label for="comment">Комментарий</label><textarea id="comment" rows="2" placeholder="Пожелания к вечеру" disabled></textarea></div></div><div class="total">— ₽</div><button disabled>Оплатить бронирование</button><p class="placeholder">Бронирование будет включено после подключения реального расписания и платёжного процесса.</p></div></section>
 <section id="atmosphere"><div class="eyebrow">Настроение</div><h2>Атмосфера</h2><p class="intro">Фотографии ресторана будут добавлены через Telegram-бота.</p><div class="gallery"><div>Фотография 01</div><div>Фотография 02</div><div>Фотография 03</div></div></section>
 <section id="contacts"><div class="eyebrow">Мы рядом</div><h2>Контакты</h2><div class="contacts"><div><p class="intro">Контактные данные и график работы будут добавлены через настройки ресторана.</p><button class="outline" disabled>Написать в поддержку</button></div><div class="contact-placeholder">Местоположение ресторана</div></div></section>
@@ -96,6 +113,40 @@ async function loadHeroBanner(){
  }catch(error){console.warn("ÉTERNEL hero banner setting unavailable",error)}
 }
 loadHeroBanner();
+
+async function loadPackagesAndServices(){
+ const headers={apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+SUPABASE_PUBLIC_KEY,Accept:"application/json"};
+ const packageGrid=$("packageGrid"),serviceGrid=$("serviceGrid");
+ try{
+  const res=await fetch(SUPABASE_URL+"/rest/v1/service_packages?select=id,name,description,contents,price,image_path,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc",{headers,cache:"no-store"});
+  if(!res.ok)throw new Error("packages_http_"+res.status);
+  const rows=await res.json();packageGrid.replaceChildren();
+  if(!rows.length){const empty=document.createElement("div");empty.className="panel empty package-empty";empty.textContent="Готовые пакеты скоро появятся.";packageGrid.append(empty)}
+  rows.forEach(p=>{
+   const card=document.createElement("article");card.className="package-card motion-reveal";
+   if(p.image_path){const img=document.createElement("img");img.className="package-image";img.loading="lazy";img.alt=p.name;img.src=storagePublicUrl(p.image_path);card.append(img)}
+   const title=document.createElement("h4");title.textContent=p.name;card.append(title);
+   const desc=document.createElement("p");desc.className="package-description";desc.textContent=p.description||"";card.append(desc);
+   if(Array.isArray(p.contents)&&p.contents.length){const list=document.createElement("ul");list.className="package-contents";p.contents.forEach(item=>{const li=document.createElement("li");li.textContent=String(item);list.append(li)});card.append(list)}
+   const price=document.createElement("div");price.className="package-price";price.textContent=Number(p.price).toLocaleString("ru-RU")+" ₽";card.append(price);packageGrid.append(card);
+  });
+ }catch(error){console.warn("ÉTERNEL packages unavailable",error);packageGrid.innerHTML='<div class="panel empty package-empty">Не удалось загрузить пакеты. Попробуйте обновить страницу.</div>'}
+ try{
+  const res=await fetch(SUPABASE_URL+"/rest/v1/extra_services?select=id,name,description,image_path,price,availability_note,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc",{headers,cache:"no-store"});
+  if(!res.ok)throw new Error("services_http_"+res.status);
+  const rows=await res.json();serviceGrid.replaceChildren();
+  if(!rows.length){const empty=document.createElement("div");empty.className="panel empty service-empty";empty.textContent="Индивидуальные услуги скоро появятся.";serviceGrid.append(empty)}
+  rows.forEach(s=>{
+   const card=document.createElement("article");card.className="service-card motion-reveal";
+   if(s.image_path){const img=document.createElement("img");img.className="service-image";img.loading="lazy";img.alt=s.name;img.src=storagePublicUrl(s.image_path);card.append(img)}
+   const title=document.createElement("h4");title.textContent=s.name;card.append(title);
+   const desc=document.createElement("p");desc.className="service-description";desc.textContent=s.description||s.availability_note||"";card.append(desc);
+   const price=document.createElement("div");price.className="service-price";price.textContent=Number(s.price).toLocaleString("ru-RU")+" ₽";card.append(price);serviceGrid.append(card);
+  });
+ }catch(error){console.warn("ÉTERNEL services unavailable",error);serviceGrid.innerHTML='<div class="panel empty service-empty">Не удалось загрузить услуги.</div>'}
+}
+loadPackagesAndServices();
+
 async function loadPublicTablePhotos(){
  try{
   const headers={
