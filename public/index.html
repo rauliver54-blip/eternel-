@@ -47,7 +47,6 @@ async function loadHeroBanner(){
  }catch(error){console.warn("ÉTERNEL hero banner setting unavailable",error)}
 }
 loadHeroBanner();
-if(!hasThree)return;
 async function loadPublicTablePhotos(){
  try{
   const headers={apikey:SUPABASE_PUBLIC_KEY};
@@ -74,6 +73,7 @@ async function loadPublicTablePhotos(){
   });
  }catch(error){console.warn("ÉTERNEL table photo gallery unavailable",error)}
 }
+if(!hasThree){loadPublicTablePhotos();return;}
 function showModalGallery(tableId){
  const photos=photoByTable.get(tableId)||[],main=$("photoMain"),gallery=$("photoGallery");
  gallery.replaceChildren();main.classList.remove("visible");gallery.classList.remove("visible");main.removeAttribute("src");
