@@ -65,6 +65,8 @@ async function loadPublicTablePhotos(){
    card.dataset.tableId=t.id;card.querySelector("h3").textContent=t.name;
    const description=card.querySelector(".placeholder");
    if(description){description.textContent=(t.description||"Описание скоро появится");description.classList.toggle("placeholder",!t.description);}
+   let priceNode=card.querySelector(".table-price");
+   if(Number(t.base_hourly_price)>0){if(!priceNode){priceNode=document.createElement("p");priceNode.className="table-price";description.insertAdjacentElement("afterend",priceNode);}priceNode.textContent=Number(t.base_hourly_price).toLocaleString("ru-RU")+" ₽/час";}else if(priceNode){priceNode.remove();}
    const gallery=photoByTable.get(t.id)||[];if(!gallery.length)return;
    const cover=gallery.find(p=>p.is_cover)||gallery[0];
    const img=document.createElement("img");img.className="table-cover";img.alt=t.name;img.loading="lazy";img.src=cover.url;
