@@ -35,7 +35,7 @@ const photoByTable=new Map();
 function storagePublicUrl(path){return SUPABASE_URL+"/storage/v1/object/public/eternel-media/"+String(path).split("/").map(encodeURIComponent).join("/")}
 async function loadHeroBanner(){
  try{
-  const headers={apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+SUPABASE_PUBLIC_KEY};
+  const headers={apikey:SUPABASE_PUBLIC_KEY};
   const res=await fetch(SUPABASE_URL+"/rest/v1/site_settings?select=setting_value,updated_at&setting_key=eq.hero_banner_url&is_public=eq.true",{headers,cache:"no-store"});
   if(!res.ok)throw new Error("hero_setting_http_"+res.status);
   const rows=await res.json();
@@ -50,7 +50,7 @@ loadHeroBanner();
 if(!hasThree)return;
 async function loadPublicTablePhotos(){
  try{
-  const headers={apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+SUPABASE_PUBLIC_KEY};
+  const headers={apikey:SUPABASE_PUBLIC_KEY};
   const tableRes=await fetch(SUPABASE_URL+"/rest/v1/restaurant_tables?select=id,name,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc",{headers});
   if(!tableRes.ok)throw new Error("tables_http_"+tableRes.status);
   const tables=await tableRes.json();publicTables.push(...tables);
