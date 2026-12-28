@@ -227,6 +227,72 @@ async function saveTablePhoto(userId: string, chatId: number, message: any) {
   return true;
 }
 
+async function saveHeroBannerPhoto(userId: string, chatId: number, message: any) {
+  const { data: session, error: sessionError } = await supabase.from("telegram_admin_sessions")
+    .select("state,expires_at").eq("telegram_user_id", Number(userId)).maybeSingle();
+  if (sessionError) throw sessionError;
+  if (!session || session.state !== "hero_banner_photo" || new Date(session.expires_at).getTime() < Date.now()) return false;
+  const photos = Array.isArray(message.photo) ? message.photo : [];
+  if (!photos.length) return false;
+  const photo = photos.reduce((best: any, item: any) =>
+    Number(item.file_size ?? 0) > Number(best.file_size ?? 0) ? item : best, photos[0]);
+  if (Number(photo.file_size ?? 0) > 15 * 1024 * 1024) {
+    await telegram("sendMessage", { chat_id: chatId, text: "Файл больше 15 МБ. Отправьте изображение меньшего размера." });
+    return true;
+  }
+  const file = await telegram("getFile", { file_id: photo.file_id });
+  const filePath = String(file?.file_path ?? "");
+  if (!/^photos\\//.test(filePath)) throw new Error("telegram_banner_path_invalid");
+  const ext = (filePath.split(".").pop() ?? "jpg").toLowerCase();
+  const contentType = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+  const download = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${filePath}`);
+  if (!download.ok) throw new Error("telegram_banner_download_failed");
+  const bytes = new Uint8Array(await download.arrayBuffer());
+  if (!bytes.byteLength || bytes.byteLength > 15 * 1024 * 1024) throw new Error("telegram_banner_size_invalid");
+
+  const { data: previous } = await supabase.from("site_settings")
+    .select("setting_value").eq("setting_key", "hero_banner_url").maybeSingle();
+  const storagePath = `hero/banner/${crypto.randomUUID()}.${ext}`;
+  const { error: uploadError } = await supabase.storage.from("eternel-media")
+    .upload(storagePath, bytes, { contentType, cacheControl: "3600", upsert: false });
+  if (uploadError) throw uploadError;
+  const { error: settingError } = await supabase.from("site_settings").upsert({
+    setting_key: "hero_banner_url", setting_value: storagePath, is_public: true,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "setting_key" });
+  if (settingError) {
+    await supabase.storage.from("eternel-media").remove([storagePath]);
+    throw settingError;
+  }
+  const oldPath = typeof previous?.setting_value === "string" ? previous.setting_value : "";
+  if (oldPath.startsWith("hero/banner/")) await supabase.storage.from("eternel-media").remove([oldPath]);
+  await supabase.from("telegram_admin_sessions").delete().eq("telegram_user_id", Number(userId));
+  await telegram("sendMessage", {
+    chat_id: chatId,
+    text: "Главный баннер обновлён. Изображение сохранено, сайт будет использовать его после обновления страницы.",
+    reply_markup: { inline_keyboard: [[{ text: "Управление баннером", callback_data: "hero_banner" }], [{ text: "Главное меню", callback_data: "home" }]] },
+  });
+  return true;
+}
+
+async function showHeroBanner(chatId: number, messageId?: number) {
+  const { data } = await supabase.from("site_settings").select("setting_value")
+    .eq("setting_key", "hero_banner_url").maybeSingle();
+  const current = typeof data?.setting_value === "string" && data.setting_value ? "Загружен пользовательский баннер." : "Используется баннер по умолчанию.";
+  const payload = {
+    chat_id: chatId,
+    text: `<b>Главный баннер ÉTERNEL</b>\\n${current}\\n\\nОтправьте новое изображение как фотографию (не документ). Оно заменит текущий баннер на сайте.`,
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: [
+      [{ text: "Загрузить новый баннер", callback_data: "hero_banner:upload" }],
+      [{ text: "Вернуть баннер по умолчанию", callback_data: "hero_banner:reset" }],
+      [{ text: "← Настройки", callback_data: "settings" }],
+    ] },
+  };
+  if (messageId) await telegram("editMessageText", { ...payload, message_id: messageId });
+  else await telegram("sendMessage", payload);
+}
+
 async function showTablePhotos(chatId: number, tableId: string) {
   const { data: rows, error } = await supabase.from("table_photos")
     .select("id,sort_order,is_cover").eq("table_id", tableId).order("sort_order", { ascending: true });
@@ -374,9 +440,9 @@ async function showSettings(chatId: number, messageId?: number) {
   );
   const payload = {
     chat_id: chatId,
-    text: `<b>Основные настройки</b>\n\n${lines.join("\n") || "Настройки не найдены."}\n\nИзменение параметров будет добавлено в следующих этапах админки.`,
+    text: `<b>Основные настройки</b>\n\n${lines.join("\n") || "Настройки не найдены."}\n\nВыберите нужный раздел для управления оформлением сайта.`,
     parse_mode: "HTML",
-    reply_markup: { inline_keyboard: [[{ text: "Главное меню", callback_data: "home" }]] },
+    reply_markup: { inline_keyboard: [[{ text: "Главный баннер сайта", callback_data: "hero_banner" }], [{ text: "Главное меню", callback_data: "home" }]] },
   };
   if (messageId) await telegram("editMessageText", { ...payload, message_id: messageId });
   else await telegram("sendMessage", payload);
@@ -418,6 +484,23 @@ async function handleUpdate(update: any) {
   const data = String(callback.data ?? "");
   const messageId = callback.message?.message_id;
 
+  if (data === "hero_banner") return showHeroBanner(chatId, messageId);
+  if (data === "hero_banner:upload") {
+    await supabase.from("telegram_admin_sessions").upsert({
+      telegram_user_id: Number(userId), state: "hero_banner_photo", payload: {},
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    }, { onConflict: "telegram_user_id" });
+    await telegram("sendMessage", { chat_id: chatId, text: "Отправьте изображение нового главного баннера как фотографию. Оно будет обрезано средствами отображения сайта под размер hero-блока; оригинал сохранится без изменения. Сессия действует 60 минут.", reply_markup: { inline_keyboard: [[{ text: "Отмена", callback_data: "hero_banner" }]] } });
+    return;
+  }
+  if (data === "hero_banner:reset") {
+    const { data: old } = await supabase.from("site_settings").select("setting_value").eq("setting_key", "hero_banner_url").maybeSingle();
+    const { error } = await supabase.from("site_settings").delete().eq("setting_key", "hero_banner_url");
+    if (error) throw error;
+    const oldPath = typeof old?.setting_value === "string" ? old.setting_value : "";
+    if (oldPath.startsWith("hero/banner/")) await supabase.storage.from("eternel-media").remove([oldPath]);
+    return showHeroBanner(chatId, messageId);
+  }
   if (data.startsWith("table_photos:add:")) {
     const tableId = data.slice("table_photos:add:".length);
     await setPhotoSession(userId, tableId);
