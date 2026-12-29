@@ -518,7 +518,7 @@ requestAnimationFrame(animate);
 })();
 </script><script>
 (()=>{"use strict";
-const endpoint="https://ctipekgzdbnlrtqexabn.supabase.co"+"/functions/v1/booking-api", key="sb_publishable_rAIFPWhFXVSpfq4y1s7PCQ_HFFOmIkU";
+const endpoint="/api/booking";
 const el=id=>document.getElementById(id), form=el("bookForm");
 const table=el("bookTable"),date=el("bookDate"),duration=el("bookDuration"),slot=el("bookSlot"),pack=el("bookPackage"),extras=el("bookExtras");
 let config=null,quote=null,step=1,slotRequest=0,quoteRequest=0,submitting=false;
@@ -527,7 +527,14 @@ const say=x=>el("bookMessage").textContent=x;
 const moscowDate=ms=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Moscow",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(ms));const get=t=>parts.find(p=>p.type===t)?.value;return get("year")+"-"+get("month")+"-"+get("day")};
 const dateLabel=()=>date.value.split("-").reverse().join(".");
 const errText={payments_not_enabled:"Онлайн-оплата ещё не открыта. Деньги не списаны.",table_not_available:"Столик уже недоступен на это время. Выберите другой интервал.",invalid_booking_interval:"Выберите актуальную дату и время.",invalid_duration:"Выберите доступную продолжительность.",price_changed:"Стоимость изменилась. Проверьте новый расчёт.",payment_creation_failed:"Не удалось создать платёж.",payment_provider_unreachable:"Платёжный сервис временно недоступен.",invalid_booking_data:"Проверьте имя и телефон."};
-async function api(body){const r=await fetch(endpoint,{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(25000),cache:"no-store"});const data=await r.json();if(!r.ok||!data.success){const e=new Error(errText[data.error]||"Не удалось выполнить запрос. Попробуйте ещё раз.");e.code=data.error;throw e}return data}
+async function api(body){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+ try{
+  let r;try{r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:controller.signal,cache:"no-store",credentials:"same-origin"})}catch(e){throw new Error(e.name==="AbortError"?"Сервер не ответил вовремя. Повторите загрузку.":"Не удалось соединиться с сервером бронирования. Повторите загрузку.")}
+  let data;try{data=await r.json()}catch{throw new Error("Сервер бронирования временно недоступен (HTTP "+r.status+").")}
+  if(!r.ok||!data.success){const e=new Error(errText[data.error]||"Сервис бронирования временно недоступен (HTTP "+r.status+").");e.code=data.error;throw e}return data
+ }finally{clearTimeout(timer)}
+}
 function addOption(parent,value,text){const o=document.createElement("option");o.value=value;o.textContent=text;parent.append(o)}
 function current(){return{table_id:table.value,starts_at:slot.value,duration_minutes:Number(duration.value),package_id:pack.value||null,extra_service_ids:Array.from(extras.querySelectorAll("input:checked"),x=>x.value)}}
 function updateControls(){el("bookTotal").textContent=quote?money(quote.amount):"— ₽";el("bookNext1").disabled=!quote||submitting;el("bookNext2").disabled=!quote||submitting;el("bookPay").disabled=!quote||!config?.payments_enabled||submitting;
