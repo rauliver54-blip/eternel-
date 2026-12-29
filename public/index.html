@@ -180,6 +180,13 @@ nav{min-width:0;max-width:100%;box-sizing:border-box}.navlinks{min-width:0;overf
 #restaurantAddress{overflow-wrap:anywhere;font-size:16px;line-height:1.65}#restaurantMap{padding:22px;align-content:center;gap:14px;text-align:center;overflow-wrap:anywhere;letter-spacing:0;text-transform:none}#restaurantMapHint{font-size:13px;line-height:1.6}#restaurantMapLink{display:inline-flex;align-items:center;justify-content:center;text-align:center;max-width:100%;white-space:normal}#restaurantMapLink[hidden]{display:none!important}
 
 #restaurantMapFrame{width:100%;height:290px;border:0;border-radius:12px;display:block;background:#321525}#restaurantMapFrame[hidden]{display:none!important}#restaurantMap{min-width:0;grid-template-columns:minmax(0,1fr);align-content:center;padding:12px}#restaurantMapHint{padding:4px 6px}#restaurantMapLink{justify-self:center} @media(max-width:560px){#restaurantMapFrame{height:250px}}
+
+#atmosphere .atmosphere-gallery{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;width:100%;min-width:0}
+#atmosphere .atmosphere-gallery figure{margin:0;width:100%;min-width:0;overflow:hidden;border:1px solid #694353;border-radius:18px;background:#240d17;box-shadow:0 10px 30px #0004}
+#atmosphere .atmosphere-gallery img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:center}
+#atmosphere .atmosphere-status{color:var(--mute);margin:0;padding:16px 0;font-size:13px}
+@media(max-width:560px){#atmosphere .atmosphere-gallery{gap:12px}#atmosphere .atmosphere-gallery figure{border-radius:14px}}
+
 </style></head><body>
 <nav><a class="logo" href="#top">ÉTERNEL</a><div class="navlinks"><a href="#tables">Столики</a><a href="#menu">Меню</a><a href="#services">Услуги</a><a href="#atmosphere">Атмосфера</a><a href="#booking">Бронирование</a><a href="#contacts">Контакты</a></div></nav>
 <header class="hero" id="top"><canvas id="hero3d" aria-label="Анимированная трёхмерная сцена столика"></canvas><div class="hero-content"><div class="eyebrow">Ресторан для двоих · Нижний Новгород</div><h1>ÉTERNEL</h1><p>Шесть отдельных пространств. Два гостя. Вечер, который принадлежит только вам.</p><div class="hero-menu-offer"><span aria-hidden="true">✦</span> Безлимитное меню для двоих — блюда включены в бронирование</div><a class="btn" href="#booking">Забронировать вечер</a></div></header>
@@ -195,7 +202,7 @@ nav{min-width:0;max-width:100%;box-sizing:border-box}.navlinks{min-width:0;overf
 <section id="menu"><div class="eyebrow">Вкус вечера</div><h2>Меню</h2><p class="intro">Заказывайте без ограничений любые блюда из основного меню в течение всего времени бронирования. Это уже включено в стоимость для обоих гостей.</p><div class="menu-unlimited-note"><div class="menu-unlimited-icon" aria-hidden="true">✦</div><div><strong>Безлимитно для двоих</strong><span>Любое количество блюд из основного меню — без доплаты. Напитки оплачиваются отдельно.</span></div></div><div class="menu-note"><span>✦</span> Выберите раздел, чтобы посмотреть блюда и напитки.</div><div class="menu-categories" id="menuCategories" role="group" aria-label="Разделы меню"></div><div class="menu-items" id="menuItems" aria-live="polite"><div class="panel empty">Загружаем меню…</div></div></section>
 <section id="services"><div class="eyebrow">Особенные детали</div><h2>Сюрпризы для двоих</h2><p class="intro">Небольшие приятные дополнения к вашему вечеру по доступным ценам. Выберите готовый пакет или соберите свой набор. Цветы, десерты и персональное оформление лучше заказывать заранее — наличие и детали подтвердим через поддержку.</p><div class="package-heading"><div class="eyebrow">Готовые решения</div><h3>Пакеты для двоих</h3><p class="intro">В каждом пакете уже собраны сочетающиеся детали. Так выгоднее, чем заказывать их по отдельности.</p></div><div class="package-grid" id="packageGrid"><div class="panel empty">Загружаем пакеты…</div></div><div class="service-heading"><div class="eyebrow">Небольшие дополнения</div><h3>Дополнительно к вечеру</h3><p class="intro">Можно заказать отдельно и добавить к любому бронированию.</p></div><div class="service-grid" id="serviceGrid"><div class="panel empty">Загружаем услуги…</div></div></section>
 <section id="booking"><div class="eyebrow">Ваш вечер</div><h2>Бронирование</h2><p class="intro">Выберите столик и время для двоих. Безлимитное основное меню включено. Напитки оплачиваются отдельно.</p><div class="panel booking-live"><div id="bookStatus" role="status" aria-live="polite">Загружаем расписание…</div><form id="bookForm" hidden><div class="booking-steps" aria-label="Этапы бронирования"><span data-bs="1" class="current">01 · Время</span><span data-bs="2">02 · Дополнения</span><span data-bs="3">03 · Контакты</span></div><fieldset id="bookStep1"><div class="booking-grid"><div><label for="bookTable">Столик</label><select id="bookTable" required></select></div><div><label for="bookDate">Дата</label><input id="bookDate" type="date" required></div><div><label for="bookDuration">Продолжительность</label><select id="bookDuration" required></select></div><div><label for="bookSlot">Свободное время · МСК</label><select id="bookSlot" required disabled><option value="">Выберите дату</option></select></div></div><button class="btn" type="button" id="bookNext1" disabled>Продолжить</button></fieldset><fieldset id="bookStep2" hidden><label for="bookPackage">Пакет для двоих</label><select id="bookPackage"><option value="">Без пакета</option></select><p id="bookPackageInfo" class="book-small"></p><details class="book-extras"><summary>Дополнительные услуги</summary><div id="bookExtras"></div></details><p class="book-small">Индивидуальное оформление, цветы и торты необходимо согласовать заранее.</p><div class="book-actions"><button class="outline" type="button" id="bookBack2">Назад</button><button class="btn" type="button" id="bookNext2" disabled>Продолжить</button></div></fieldset><fieldset id="bookStep3" hidden><div class="booking-grid"><div><label for="bookGuest">Ваше имя</label><input id="bookGuest" autocomplete="name" maxlength="120" required></div><div><label for="bookPhone">Телефон</label><input id="bookPhone" type="tel" autocomplete="tel" maxlength="32" required placeholder="+7"></div></div><label for="bookComment">Пожелания к вечеру</label><textarea id="bookComment" maxlength="1000" rows="2"></textarea><div id="bookSummary" class="book-summary"></div><p class="book-small">Предоплата 100%. Бронь подтверждается только после проверки платежа.</p><div class="book-actions"><button class="outline" type="button" id="bookBack3">Назад</button><button type="submit" class="btn" id="bookPay" disabled>Перейти к оплате</button></div></fieldset><div class="book-total" aria-live="polite"><span>К предоплате · за двоих</span><strong id="bookTotal">— ₽</strong></div><div id="bookMessage" role="status" aria-live="polite"></div><button type="button" class="outline" id="bookSupportHelp" hidden onclick="window.eternelOpenSupport&&window.eternelOpenSupport()">Написать в поддержку</button></form><button type="button" class="outline" id="bookRetry" hidden>Повторить загрузку</button></div></section>
-<section id="atmosphere"><div class="eyebrow">Настроение</div><h2>Атмосфера</h2><p class="intro">Фотографии ресторана будут добавлены через Telegram-бота.</p><div class="gallery"><div>Фотография 01</div><div>Фотография 02</div><div>Фотография 03</div></div></section>
+<section id="atmosphere"><div class="eyebrow">Настроение</div><h2>Атмосфера</h2><p class="intro">Интерьерные концепции ÉTERNEL</p><div class="atmosphere-gallery" id="atmosphereGallery" aria-label="Интерьерные концепции столиков"><p class="atmosphere-status" role="status">Загружаем изображения…</p></div></section>
 <section id="contacts"><div class="eyebrow">Мы рядом</div><h2>Контакты</h2><div class="contacts"><div><p id="restaurantAddress" class="intro" aria-live="polite">Адрес заведения уточняется.</p><button class="outline" type="button" data-support-open>Написать в поддержку</button></div><div class="contact-placeholder" id="restaurantMap"><span id="restaurantMapHint">Местоположение ресторана уточняется</span><iframe id="restaurantMapFrame" title="Карта выбранного адреса" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe><a id="restaurantMapLink" class="btn outline" target="_blank" rel="noopener noreferrer" hidden>Открыть на Яндекс Картах</a></div></div></section>
 </main><footer><span>ÉTERNEL · НИЖНИЙ НОВГОРОД</span><span>Вечер для двоих</span><span>eternel.top</span></footer>
 <div class="modal" id="tableModal" role="dialog" aria-modal="true" aria-label="Просмотр столика"><div class="modal-top"><button class="outline" id="closeModal">Закрыть</button></div><div class="modal-info"><div class="eyebrow">Ваше пространство</div><h2 id="modalTitle">Столик</h2><p id="modalDescription" class="modal-description" hidden></p></div><div id="photoViewer" class="photo-viewer" hidden><div class="photo-stage"><button id="photoPrev" class="photo-arrow photo-arrow-prev" type="button" aria-label="Предыдущее фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button><img id="photoMain" class="photo-main" alt="Фотография столика"><button id="photoNext" class="photo-arrow photo-arrow-next" type="button" aria-label="Следующее фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><div id="photoCounter" class="photo-counter"></div></div><div id="photoThumbnails" class="photo-thumbnails" role="group" aria-label="Фотографии столика" hidden></div></div></div>
@@ -339,6 +346,37 @@ async function loadRestaurantMenu(){
 loadRestaurantMenu();
 
 
+function renderAtmosphere(tables){
+ const root=$("atmosphereGallery");if(!root)return;
+ root.replaceChildren();
+ const available=tables.filter(t=>t.is_active!==false&&t.is_public!==false&&(photoByTable.get(t.id)||[]).length);
+ // MINIMALISM is the light ivory concept (stable table ID, even if its name changes).
+ const light=available.find(t=>t.id==="c405cbc0-f209-44c5-8528-29855fbb595d");
+ const shuffled=items=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const others=shuffled(available.filter(t=>t.id!==light?.id));
+ const selected=[...(light?[light]:[]),...others.slice(0,light?2:3)];
+ const used=new Set(selected.map(t=>t.id));
+ const remaining=others.filter(t=>!used.has(t.id));
+ const placeholder=()=>{if(root.children.length)return;const p=document.createElement("p");p.className="atmosphere-status";p.textContent="Изображения пока недоступны.";root.append(p)};
+ function add(t,required=false){
+  const photos=(photoByTable.get(t.id)||[]).filter(p=>typeof p.storage_path==="string"&&p.storage_path.startsWith("tables/"+t.id+"/"));
+  if(!photos.length){if(!required&&remaining.length)add(remaining.shift());else placeholder();return}
+  const cover=photos.find(p=>p.is_cover)||photos[0];
+  const candidates=required?[cover,...photos.filter(p=>p.id!==cover.id)]:shuffled(photos);
+  const figure=document.createElement("figure"),img=document.createElement("img");
+  let index=0;
+  img.alt="Интерьерная концепция "+t.name;
+  img.loading="lazy";img.decoding="async";img.width=1600;img.height=900;
+  img.addEventListener("error",()=>{
+   index++;if(index<candidates.length){img.src=candidates[index].url;return}
+   figure.remove();
+   if(!required&&remaining.length)add(remaining.shift());
+   placeholder();
+  });
+  figure.append(img);root.append(figure);img.src=candidates[0].url;
+ }
+ selected.forEach(t=>add(t,t.id===light?.id));placeholder();
+}
 async function loadPublicTablePhotos(){
  try{
   const headers={
@@ -354,6 +392,7 @@ async function loadPublicTablePhotos(){
   const cards=[...document.querySelectorAll(".table-card[data-table]")];
   if(!tables.length){
    cards.forEach(card=>card.hidden=true);
+   renderAtmosphere([]);
    return;
   }
   const ids=tables.map(t=>t.id).join(",");
@@ -371,6 +410,7 @@ async function loadPublicTablePhotos(){
    if(!photoByTable.has(p.table_id))photoByTable.set(p.table_id,[]);
    photoByTable.get(p.table_id).push({...p,url:storagePublicUrl(p.storage_path)});
   }
+  renderAtmosphere(tables);
   const tableByOrder=new Map(tables.map(t=>[Number(t.sort_order),t]));
   cards.forEach(card=>{
    const t=tableByOrder.get(Number(card.dataset.table)+1);
@@ -445,6 +485,7 @@ async function loadPublicTablePhotos(){
    if(img.complete&&img.naturalWidth>0)img.classList.add("is-loaded");
   });
  }catch(error){
+  const atmosphereRoot=$("atmosphereGallery");if(atmosphereRoot&&!atmosphereRoot.querySelector("figure"))renderAtmosphere([]);
   console.warn("ÉTERNEL table photo gallery unavailable",error);
  }
 }
