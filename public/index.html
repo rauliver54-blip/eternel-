@@ -156,6 +156,26 @@ nav{min-width:0;max-width:100%;box-sizing:border-box}.navlinks{min-width:0;overf
 @media(max-width:480px){#supportLauncher{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));min-height:48px;padding:10px 14px}#supportPanel{right:8px;bottom:calc(70px + env(safe-area-inset-bottom,0px));width:calc(100% - 16px);height:470px;max-height:calc(100vh - 88px);max-height:calc(100dvh - 88px)}}
 @media(prefers-reduced-motion:reduce){#supportPanel{animation:none}}
 
+
+/* Support widget: independent of page section spacing and global animations. */
+#supportPanel{margin:0;padding:0;max-width:none;min-width:0;box-sizing:border-box;right:18px;bottom:calc(82px + env(safe-area-inset-bottom,0px));width:380px;width:min(380px,calc(100% - 36px));height:490px;max-height:calc(100vh - 112px);max-height:calc(100dvh - 112px);align-items:stretch;justify-content:flex-start;isolation:isolate;line-height:1.45}
+#supportPanel .support-head,#supportPanel .support-compose{flex:0 0 auto;width:100%;min-width:0;margin:0}
+#supportPanel .support-head{padding:14px 16px}
+#supportPanel .support-head>div{min-width:0}
+#supportPanel .support-close{flex:0 0 40px;width:40px;letter-spacing:0;text-transform:none;line-height:1}
+#supportMessages{width:100%;min-width:0;min-height:0;flex:1 1 0%;overflow-y:auto;overflow-x:hidden;padding:14px 16px;scrollbar-width:thin;scrollbar-color:#795062 transparent}
+#supportPanel .support-bubble{flex:0 0 auto;min-width:0;max-width:90%;word-break:break-word;overflow-wrap:anywhere;line-height:1.5}
+#supportPanel .support-compose{padding:12px;max-width:none;background:#28111e}
+#supportPanel .support-inputrow{width:100%;min-width:0;align-items:flex-end}
+#supportPanel textarea{flex:1 1 0%;width:0;min-width:0;min-height:46px;max-height:96px;margin:0;line-height:1.35;font-family:inherit}
+#supportPanel .support-send{display:grid;place-items:center;width:44px;min-width:44px;flex:0 0 44px;height:44px;margin:0;padding:0;letter-spacing:0;text-transform:none}
+#supportPanel .support-send svg{width:20px;height:20px;display:block}
+#supportStatus{margin:7px 2px 0;min-height:0;font-size:11px;line-height:1.4}
+#supportLauncher{margin:0}
+@media(max-width:480px){#supportPanel{right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));width:calc(100% - 20px);height:460px;max-height:calc(100vh - 96px);max-height:calc(100dvh - 96px);border-radius:20px}#supportPanel .support-head{padding:12px 14px}#supportMessages{padding:12px}#supportLauncher{right:12px}}
+#supportPanel.support-keyboard{bottom:var(--support-keyboard-bottom,0px);height:var(--support-keyboard-height,360px);max-height:var(--support-keyboard-height,360px)}
+@media(max-height:420px){#supportPanel{height:calc(100vh - 82px);max-height:calc(100vh - 82px)}#supportPanel .support-head{padding:8px 12px}#supportPanel .support-head strong{font-size:21px}#supportPanel .support-compose{padding:8px}#supportPanel textarea{min-height:42px}}
+
 </style></head><body>
 <nav><a class="logo" href="#top">ÉTERNEL</a><div class="navlinks"><a href="#tables">Столики</a><a href="#menu">Меню</a><a href="#services">Услуги</a><a href="#atmosphere">Атмосфера</a><a href="#booking">Бронирование</a><a href="#contacts">Контакты</a></div></nav>
 <header class="hero" id="top"><canvas id="hero3d" aria-label="Анимированная трёхмерная сцена столика"></canvas><div class="hero-content"><div class="eyebrow">Ресторан для двоих · Нижний Новгород</div><h1>ÉTERNEL</h1><p>Шесть отдельных пространств. Два гостя. Вечер, который принадлежит только вам.</p><div class="hero-menu-offer"><span aria-hidden="true">✦</span> Безлимитное меню для двоих — блюда включены в бронирование</div><a class="btn" href="#booking">Забронировать вечер</a></div></header>
@@ -607,7 +627,7 @@ el("bookNext1").onclick=()=>{if(quote)setStep(2)};el("bookNext2").onclick=()=>{i
 form.addEventListener("submit",async e=>{e.preventDefault();if(step!==3||submitting||!quote||!config?.payments_enabled||!form.reportValidity())return;submitting=true;updateControls();say("Создаём платёж…");try{const result=await api({action:"create_booking",...current(),expected_amount:quote.amount,guest_name:el("bookGuest").value.trim(),guest_phone:el("bookPhone").value.trim(),comment:el("bookComment").value});const u=new URL(result.payment_url);if(u.protocol!=="https:")throw new Error("Некорректная ссылка оплаты.");say("Бронь "+result.booking_code+" ожидает оплаты.");location.assign(u.href)}catch(e){say(e.code==="payment_method_unavailable"?e.message:e.message+" Если платёж уже был создан, не оплачивайте его повторно без проверки.");const help=el("bookSupportHelp");if(help)help.hidden=false;if(e.code==="price_changed")await refreshQuote();submitting=false;updateControls()}});
 init();
 })();
-</script><button type="button" id="supportLauncher" aria-label="Открыть чат поддержки" aria-controls="supportPanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/><path d="M8 11.5h.01m4 0h.01m4 0h.01" stroke-width="2.5"/></svg>Поддержка</button><section id="supportPanel" role="dialog" aria-label="Чат поддержки ÉTERNEL" hidden><div class="support-head"><div><strong>ÉTERNEL</strong><small>Связь с администратором</small></div><button type="button" class="support-close" id="supportClose" aria-label="Закрыть чат">×</button></div><div id="supportMessages" role="log" aria-live="polite" aria-label="Переписка"></div><form id="supportForm" class="support-compose"><div class="support-inputrow"><textarea id="supportText" rows="2" maxlength="1500" placeholder="Ваше сообщение…" aria-label="Сообщение" required></textarea><button class="support-send" type="submit" id="supportSend" aria-label="Отправить сообщение">↑</button></div><p id="supportStatus" role="status">Не отправляйте пароли и данные банковских карт.</p><button id="supportRestart" class="support-restart" type="button" hidden>Начать новое обращение</button></form></section><script>
+</script><button type="button" id="supportLauncher" aria-label="Открыть чат поддержки" aria-controls="supportPanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/><path d="M8 11.5h.01m4 0h.01m4 0h.01" stroke-width="2.5"/></svg>Поддержка</button><div id="supportPanel" role="dialog" aria-label="Чат поддержки ÉTERNEL" hidden><div class="support-head"><div><strong>ÉTERNEL</strong><small>Связь с администратором</small></div><button type="button" class="support-close" id="supportClose" aria-label="Закрыть чат">×</button></div><div id="supportMessages" role="log" aria-live="polite" aria-label="Переписка"></div><form id="supportForm" class="support-compose"><div class="support-inputrow"><textarea id="supportText" rows="2" maxlength="1500" placeholder="Ваше сообщение…" aria-label="Сообщение" required></textarea><button class="support-send" type="submit" id="supportSend" aria-label="Отправить сообщение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div><p id="supportStatus" role="status">Не отправляйте пароли и данные банковских карт.</p><button id="supportRestart" class="support-restart" type="button" hidden>Начать новое обращение</button></form></div><script>
 (()=>{"use strict";
  const endpoint="https://ctipekgzdbnlrtqexabn.supabase.co/functions/v1/support-api",key="sb_publishable_rAIFPWhFXVSpfq4y1s7PCQ_HFFOmIkU",storageKey="eternel_support_token_v1",pendingKey="eternel_support_pending_v1";
  const $=id=>document.getElementById(id),panel=$("supportPanel"),launcher=$("supportLauncher"),log=$("supportMessages"),input=$("supportText"),send=$("supportSend"),status=$("supportStatus"),restart=$("supportRestart");
@@ -637,7 +657,17 @@ init();
   closed=data.status==="closed";restart.hidden=!closed;input.disabled=closed;send.disabled=closed||sending;if(closed)status.textContent="Обращение закрыто.";
  }
  async function refresh(){if(panel.hidden||loading||document.hidden)return;loading=true;const active=token;try{const data=await api({action:"list"});if(token===active){render(data);if(!closed&&!sending)status.textContent="Не отправляйте пароли и данные банковских карт."}}catch(e){if(!sending)status.textContent=e.message||"Ошибка соединения. Повторяем проверку."}finally{loading=false}}
- function open(){panel.hidden=false;launcher.setAttribute("aria-expanded","true");lastKey=null;refresh();if(!timer)timer=setInterval(refresh,5000)}
+ function fitKeyboard(){
+  const v=window.visualViewport;
+  if(!v||panel.hidden){panel.classList.remove("support-keyboard");return}
+  const bottom=Math.max(0,window.innerHeight-v.height-v.offsetTop);
+  const keyboard=document.activeElement===input&&bottom>90;
+  panel.classList.toggle("support-keyboard",keyboard);
+  if(keyboard){panel.style.setProperty("--support-keyboard-bottom",(bottom+8)+"px");panel.style.setProperty("--support-keyboard-height",Math.max(120,Math.min(460,v.height-16))+"px")}
+ }
+ if(window.visualViewport){window.visualViewport.addEventListener("resize",fitKeyboard);window.visualViewport.addEventListener("scroll",fitKeyboard)}
+ input.addEventListener("focus",fitKeyboard);input.addEventListener("blur",()=>setTimeout(fitKeyboard,100));
+ function open(){panel.hidden=false;launcher.setAttribute("aria-expanded","true");lastKey=null;fitKeyboard();refresh();if(!timer)timer=setInterval(refresh,5000)}
  function close(){panel.hidden=true;launcher.setAttribute("aria-expanded","false");clearInterval(timer);timer=null;launcher.focus()}
  launcher.addEventListener("click",()=>panel.hidden?open():close());$("supportClose").addEventListener("click",close);
  document.querySelectorAll("[data-support-open]").forEach(b=>b.addEventListener("click",open));window.eternelOpenSupport=open;
