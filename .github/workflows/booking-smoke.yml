@@ -63,6 +63,29 @@ jobs:
           quote = api(base)
           assert decimal.Decimal(str(quote['amount'])) > 0
           print('Base quote OK:', quote['amount'])
+          # Exercise actual checkout route with deliberately invalid contact details.
+          # This returns before inserting guests, bookings, or payment transactions.
+          for origin in ['https://eternel.top','https://www.eternel.top','null']:
+              body=dict(base,action='create_booking',guest_name='',guest_phone='',expected_amount=quote['amount'])
+              req=urllib.request.Request(upstream,data=json.dumps(body).encode(),headers=dict(direct_headers,Origin=origin))
+              try:
+                  with urllib.request.urlopen(req,timeout=25) as response:
+                      raise RuntimeError('Invalid checkout unexpectedly accepted')
+              except urllib.error.HTTPError as e:
+                  error=json.load(e)
+                  assert e.code==400 and error.get('error')=='invalid_booking_data', (origin,e.code,error)
+                  print('Checkout route reached validation:',origin,e.code,error['error'])
+          # Valid selection but intentionally incorrect price; must reject before writing anything.
+          body=dict(base,action='create_booking',guest_name='Validation only',guest_phone='0000000000',expected_amount=-1)
+          req=urllib.request.Request(upstream,data=json.dumps(body).encode(),headers=direct_headers)
+          try:
+              with urllib.request.urlopen(req,timeout=25) as response:
+                  raise RuntimeError('Incorrect checkout amount unexpectedly accepted')
+          except urllib.error.HTTPError as e:
+              error=json.load(e)
+              assert e.code==409 and error.get('error')=='price_changed',(e.code,error)
+              print('Checkout price protection OK: HTTP 409')
+
           if config['packages'] and config['extras']:
               package, extra = config['packages'][0],config['extras'][0]
               quote2=api(dict(base,package_id=package['id'],extra_service_ids=[extra['id']]))
