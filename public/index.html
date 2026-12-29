@@ -553,6 +553,7 @@ async function api(body){
   }catch(e){if(e.code||e.transport)throw e;const x=new Error("Не удалось соединиться с сервером. Повторите загрузку.");x.transport=true;throw x}
   finally{clearTimeout(timer)}
  };
+ if(body.action==="create_booking")return await request("https://ctipekgzdbnlrtqexabn.supabase.co/functions/v1/booking-api",{"Content-Type":"application/json",apikey:"sb_publishable_rAIFPWhFXVSpfq4y1s7PCQ_HFFOmIkU"},45000);
  try{return await request(endpoint,{"Content-Type":"application/json"},12000)}
  catch(e){
   if(!e.transport||!["config","slots","quote"].includes(body.action))throw e;
