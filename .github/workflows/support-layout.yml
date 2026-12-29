@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   layout:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     strategy:
       fail-fast: false
@@ -46,6 +46,7 @@ jobs:
                   page.goto('https://eternel.test/')
                   page.locator('#supportLauncher').click()
                   page.locator('.support-bubble').first.wait_for()
+                  page.wait_for_function("getComputedStyle(document.querySelector('#supportPanel')).transform === 'none'")
                   result=page.evaluate("""() => {const p=document.querySelector('#supportPanel'),r=p.getBoundingClientRect(),head=p.querySelector('.support-head').getBoundingClientRect(),log=document.querySelector('#supportMessages'),form=document.querySelector('#supportForm').getBoundingClientRect(),input=document.querySelector('#supportText').getBoundingClientRect(),send=document.querySelector('#supportSend').getBoundingClientRect();return {padding:getComputedStyle(p).padding,inside:r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,header:Math.abs(head.width-p.clientWidth)<=2,log:log.clientHeight>0&&log.scrollWidth<=log.clientWidth+1,form:form.bottom<=r.bottom+1,input:input.width>=100&&send.right<=r.right,scroll:log.scrollHeight>log.clientHeight}}""")
                   assert result['padding']=='0px' and all(result[k] for k in ['inside','header','log','form','input','scroll']), (engine,w,h,result)
                   page.locator('#supportText').fill('Проверка')
