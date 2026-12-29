@@ -124,6 +124,9 @@ footer{border-top-color:rgba(235,203,187,.18)}
 #booking .book-total span{font-size:12px;color:var(--mute)}
 #booking .book-total strong{font:600 32px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--acc)}
 
+
+/* Platform-neutral layout and safe animation fallback */
+nav{min-width:0;max-width:100%;box-sizing:border-box}.navlinks{min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.navlinks a{flex-shrink:0;white-space:nowrap}.navlinks::-webkit-scrollbar{display:none}#booking .booking-grid>*{min-width:0}#booking input,#booking select,#booking textarea{max-width:100%;font-size:16px}#booking fieldset{min-inline-size:0}.package-card,.service-card,.menu-item{opacity:1!important;transform:none!important}.motion-reveal{opacity:1!important;transform:none!important}@media(max-width:480px){nav{gap:12px}.logo{flex:0 0 auto}.navlinks{gap:12px}#booking .booking-steps span{min-width:0;font-size:10px}#booking .book-actions button{min-height:44px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style></head><body>
 <nav><a class="logo" href="#top">ÉTERNEL</a><div class="navlinks"><a href="#tables">Столики</a><a href="#menu">Меню</a><a href="#services">Услуги</a><a href="#atmosphere">Атмосфера</a><a href="#booking">Бронирование</a><a href="#contacts">Контакты</a></div></nav>
 <header class="hero" id="top"><canvas id="hero3d" aria-label="Анимированная трёхмерная сцена столика"></canvas><div class="hero-content"><div class="eyebrow">Ресторан для двоих · Нижний Новгород</div><h1>ÉTERNEL</h1><p>Шесть отдельных пространств. Два гостя. Вечер, который принадлежит только вам.</p><div class="hero-menu-offer"><span aria-hidden="true">✦</span> Безлимитное меню для двоих — блюда включены в бронирование</div><a class="btn" href="#booking">Забронировать вечер</a></div></header>
@@ -150,13 +153,26 @@ const hasThree=!!window.THREE;
 const $=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SUPABASE_URL="https://ctipekgzdbnlrtqexabn.supabase.co";
 const SUPABASE_PUBLIC_KEY="sb_publishable_rAIFPWhFXVSpfq4y1s7PCQ_HFFOmIkU";
+async function catalogFetch(name,directPath){
+ const request=async(url,headers)=>{
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),12000);
+  try{
+   const r=await fetch(url,{headers,signal:c.signal,cache:"no-store"});
+   if(!r.ok)throw new Error("HTTP "+r.status);
+   const data=await r.json();if(!Array.isArray(data))throw new Error("invalid_catalog");
+   return new Response(JSON.stringify(data),{headers:{"Content-Type":"application/json"}});
+  }finally{clearTimeout(timer)}
+ };
+ try{return await request("/api/catalog/"+name,{Accept:"application/json"})}
+ catch(e){return await request(SUPABASE_URL+"/rest/v1/"+directPath,{apikey:SUPABASE_PUBLIC_KEY,Accept:"application/json"})}
+}
 const publicTables=[];
 const photoByTable=new Map();
 function storagePublicUrl(path){return SUPABASE_URL+"/storage/v1/object/public/eternel-media/"+String(path).split("/").map(encodeURIComponent).join("/")}
 async function loadHeroBanner(){
  try{
   const headers={apikey:SUPABASE_PUBLIC_KEY};
-  const res=await fetch(SUPABASE_URL+"/rest/v1/site_settings?select=setting_value,updated_at&setting_key=eq.hero_banner_url&is_public=eq.true",{headers,cache:"no-store"});
+  const res=await catalogFetch("banner","site_settings?select=setting_value,updated_at&setting_key=eq.hero_banner_url&is_public=eq.true");
   if(!res.ok)throw new Error("hero_setting_http_"+res.status);
   const rows=await res.json();
   const path=rows[0]?.setting_value;
@@ -173,7 +189,7 @@ async function loadPackagesAndServices(){
  const headers={apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+SUPABASE_PUBLIC_KEY,Accept:"application/json"};
  const packageGrid=$("packageGrid"),serviceGrid=$("serviceGrid");
  try{
-  const res=await fetch(SUPABASE_URL+"/rest/v1/service_packages?select=id,name,description,contents,price,image_path,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc",{headers,cache:"no-store"});
+  const res=await catalogFetch("packages","service_packages?select=id,name,description,contents,price,image_path,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc");
   if(!res.ok)throw new Error("packages_http_"+res.status);
   const rows=await res.json();packageGrid.replaceChildren();
   if(!rows.length){const empty=document.createElement("div");empty.className="panel empty package-empty";empty.textContent="Готовые пакеты скоро появятся.";packageGrid.append(empty)}
@@ -187,7 +203,7 @@ async function loadPackagesAndServices(){
   });
  }catch(error){console.warn("ÉTERNEL packages unavailable",error);packageGrid.innerHTML='<div class="panel empty package-empty">Не удалось загрузить пакеты. Попробуйте обновить страницу.</div>'}
  try{
-  const res=await fetch(SUPABASE_URL+"/rest/v1/extra_services?select=id,name,description,image_path,price,availability_note,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc",{headers,cache:"no-store"});
+  const res=await catalogFetch("extras","extra_services?select=id,name,description,image_path,price,availability_note,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc");
   if(!res.ok)throw new Error("services_http_"+res.status);
   const rows=await res.json();serviceGrid.replaceChildren();
   if(!rows.length){const empty=document.createElement("div");empty.className="panel empty service-empty";empty.textContent="Индивидуальные услуги скоро появятся.";serviceGrid.append(empty)}
@@ -210,8 +226,8 @@ async function loadRestaurantMenu(){
  const headers={apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+SUPABASE_PUBLIC_KEY,Accept:"application/json"};
  try{
   const [catResponse,itemResponse]=await Promise.all([
-   fetch(SUPABASE_URL+"/rest/v1/menu_categories?select=id,name,sort_order&is_active=eq.true&order=sort_order.asc",{headers,cache:"no-store"}),
-   fetch(SUPABASE_URL+"/rest/v1/menu_items?select=id,category_id,name,description,price,is_included,is_premium,sort_order&is_active=eq.true&order=sort_order.asc",{headers,cache:"no-store"})
+   catalogFetch("categories","menu_categories?select=id,name,sort_order&is_active=eq.true&order=sort_order.asc"),
+   catalogFetch("menu","menu_items?select=id,category_id,name,description,price,is_included,is_premium,sort_order&is_active=eq.true&order=sort_order.asc")
   ]);
   if(!catResponse.ok||!itemResponse.ok)throw new Error("menu_http_"+catResponse.status+"_"+itemResponse.status);
   const categories=await catResponse.json(),items=await itemResponse.json();
@@ -257,7 +273,7 @@ async function loadPublicTablePhotos(){
    Authorization:"Bearer "+SUPABASE_PUBLIC_KEY,
    Accept:"application/json"
   };
-  const tableRes=await fetch(SUPABASE_URL+"/rest/v1/restaurant_tables?select=id,name,description,table_type,base_hourly_price,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc",{headers,cache:"no-store"});
+  const tableRes=await catalogFetch("tables","restaurant_tables?select=id,name,description,table_type,base_hourly_price,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc");
   if(!tableRes.ok)throw new Error("tables_http_"+tableRes.status);
   const tables=await tableRes.json();
   publicTables.splice(0,publicTables.length,...tables);
@@ -274,7 +290,7 @@ async function loadPublicTablePhotos(){
    table_id:"in.("+ids+")",
    order:"is_cover.desc,sort_order.asc"
   });
-  const photoRes=await fetch(SUPABASE_URL+"/rest/v1/table_photos?"+photoParams.toString(),{headers,cache:"no-store"});
+  const photoRes=await catalogFetch("photos","table_photos?"+photoParams.toString());
   let photos=[];
   if(photoRes.ok)photos=await photoRes.json();
   else console.warn("ÉTERNEL photos_http_"+photoRes.status);
@@ -528,12 +544,20 @@ const moscowDate=ms=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Eur
 const dateLabel=()=>date.value.split("-").reverse().join(".");
 const errText={payments_not_enabled:"Онлайн-оплата ещё не открыта. Деньги не списаны.",table_not_available:"Столик уже недоступен на это время. Выберите другой интервал.",invalid_booking_interval:"Выберите актуальную дату и время.",invalid_duration:"Выберите доступную продолжительность.",price_changed:"Стоимость изменилась. Проверьте новый расчёт.",payment_creation_failed:"Не удалось создать платёж.",payment_provider_unreachable:"Платёжный сервис временно недоступен.",invalid_booking_data:"Проверьте имя и телефон."};
 async function api(body){
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
- try{
-  let r;try{r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:controller.signal,cache:"no-store",credentials:"same-origin"})}catch(e){throw new Error(e.name==="AbortError"?"Сервер не ответил вовремя. Повторите загрузку.":"Не удалось соединиться с сервером бронирования. Повторите загрузку.")}
-  let data;try{data=await r.json()}catch{throw new Error("Сервер бронирования временно недоступен (HTTP "+r.status+").")}
-  if(!r.ok||!data.success){const e=new Error(errText[data.error]||"Сервис бронирования временно недоступен (HTTP "+r.status+").");e.code=data.error;throw e}return data
- }finally{clearTimeout(timer)}
+ const request=async(url,headers,timeout)=>{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+  try{
+   const r=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:controller.signal,cache:"no-store",credentials:"omit"});
+   let data;try{data=await r.json()}catch{const e=new Error("Сервис временно недоступен (HTTP "+r.status+").");e.transport=true;throw e}
+   if(!r.ok||!data.success){const e=new Error(errText[data.error]||"Сервис бронирования временно недоступен (HTTP "+r.status+").");e.code=data.error;e.transport=r.status>=500||[401,403,404,405].includes(r.status);throw e}return data
+  }catch(e){if(e.code||e.transport)throw e;const x=new Error("Не удалось соединиться с сервером. Повторите загрузку.");x.transport=true;throw x}
+  finally{clearTimeout(timer)}
+ };
+ try{return await request(endpoint,{"Content-Type":"application/json"},12000)}
+ catch(e){
+  if(!e.transport||!["config","slots","quote"].includes(body.action))throw e;
+  return await request("https://ctipekgzdbnlrtqexabn.supabase.co/functions/v1/booking-api",{"Content-Type":"application/json",apikey:"sb_publishable_rAIFPWhFXVSpfq4y1s7PCQ_HFFOmIkU"},20000)
+ }
 }
 function addOption(parent,value,text){const o=document.createElement("option");o.value=value;o.textContent=text;parent.append(o)}
 function current(){return{table_id:table.value,starts_at:slot.value,duration_minutes:Number(duration.value),package_id:pack.value||null,extra_service_ids:Array.from(extras.querySelectorAll("input:checked"),x=>x.value)}}
