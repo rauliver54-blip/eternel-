@@ -1,6 +1,7 @@
 const upstream="https://ctipekgzdbnlrtqexabn.supabase.co/functions/v1/booking-api";
 const publicKey="sb_publishable_rAIFPWhFXVSpfq4y1s7PCQ_HFFOmIkU";
 const catalogQueries={
+  address:"site_settings?select=setting_value&setting_key=eq.restaurant_address&is_public=eq.true",
   banner:"site_settings?select=setting_value,updated_at&setting_key=eq.hero_banner_url&is_public=eq.true",
   packages:"service_packages?select=id,name,description,contents,price,image_path,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc",
   extras:"extra_services?select=id,name,description,image_path,price,availability_note,sort_order&is_active=eq.true&is_public=eq.true&order=sort_order.asc",
