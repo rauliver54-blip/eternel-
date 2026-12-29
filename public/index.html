@@ -524,7 +524,7 @@ const table=el("bookTable"),date=el("bookDate"),duration=el("bookDuration"),slot
 let config=null,quote=null,step=1,slotRequest=0,quoteRequest=0,submitting=false;
 const money=x=>Number(x).toLocaleString("ru-RU")+" ₽";
 const say=x=>el("bookMessage").textContent=x;
-const moscowDate=ms=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Moscow",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ms));
+const moscowDate=ms=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Moscow",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(ms));const get=t=>parts.find(p=>p.type===t)?.value;return get("year")+"-"+get("month")+"-"+get("day")};
 const dateLabel=()=>date.value.split("-").reverse().join(".");
 const errText={payments_not_enabled:"Онлайн-оплата ещё не открыта. Деньги не списаны.",table_not_available:"Столик уже недоступен на это время. Выберите другой интервал.",invalid_booking_interval:"Выберите актуальную дату и время.",invalid_duration:"Выберите доступную продолжительность.",price_changed:"Стоимость изменилась. Проверьте новый расчёт.",payment_creation_failed:"Не удалось создать платёж.",payment_provider_unreachable:"Платёжный сервис временно недоступен.",invalid_booking_data:"Проверьте имя и телефон."};
 async function api(body){const r=await fetch(endpoint,{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(25000),cache:"no-store"});const data=await r.json();if(!r.ok||!data.success){const e=new Error(errText[data.error]||"Не удалось выполнить запрос. Попробуйте ещё раз.");e.code=data.error;throw e}return data}
