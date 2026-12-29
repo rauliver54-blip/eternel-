@@ -48,6 +48,7 @@ jobs:
               return request(upstream,body,direct_headers)
           config = api({'action':'config'})
           assert config['tables'] and config['durations']
+          assert config['payments_enabled'] is True, 'Live payments not ready; inspect BPAY_READINESS logs'
           print('Config OK:', len(config['tables']), 'tables;', len(config['durations']), 'durations;', 'payment enabled:', config['payments_enabled'])
           duration = config['durations'][0]['duration_minutes']
           day = (datetime.datetime.now(ZoneInfo('Europe/Moscow')).date()+datetime.timedelta(days=1)).isoformat()
