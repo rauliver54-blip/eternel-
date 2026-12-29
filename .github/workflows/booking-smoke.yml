@@ -17,17 +17,26 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import datetime, json, re, urllib.request, pathlib, decimal
+          import datetime, json, urllib.request, decimal, time
           from zoneinfo import ZoneInfo
-          html = pathlib.Path('public/index.html').read_text()
-          url = re.search(r'const SUPABASE_URL\s*=\s*"([^"]+)"', html)[1]
-          key = re.search(r'const SUPABASE_PUBLIC_KEY\s*=\s*"([^"]+)"', html)[1]
-          assert key.startswith('sb_publishable_')
+          url = 'https://eternel.top'
+          for attempt in range(8):
+              try:
+                  req=urllib.request.Request(url+'/?booking_check='+str(time.time_ns()),headers={'Cache-Control':'no-cache'})
+                  with urllib.request.urlopen(req,timeout=10) as response:
+                      html=response.read().decode()
+                      assert 'const endpoint="/api/booking";' in html
+                  break
+              except Exception:
+                  if attempt==7: raise
+                  time.sleep(5)
+          print('Production HTML uses same-origin booking API')
           def api(body):
-              req = urllib.request.Request(url+'/functions/v1/booking-api', data=json.dumps(body).encode(), headers={'apikey':key,'Content-Type':'application/json','Origin':'https://eternel.top'})
-              with urllib.request.urlopen(req, timeout=30) as response:
-                  data = json.load(response)
-                  assert response.status == 200 and data.get('success') is True
+              req=urllib.request.Request(url+'/api/booking',data=json.dumps(body).encode(),headers={'Content-Type':'application/json','Origin':url})
+              with urllib.request.urlopen(req,timeout=30) as response:
+                  data=json.load(response)
+                  assert response.status==200 and data.get('success') is True
+                  assert 'no-store' in response.headers.get('Cache-Control','')
                   return data
           config = api({'action':'config'})
           assert config['tables'] and config['durations']
