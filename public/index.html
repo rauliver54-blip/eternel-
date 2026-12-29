@@ -206,6 +206,42 @@ nav{min-width:0;max-width:100%;box-sizing:border-box}.navlinks{min-width:0;overf
 <section id="contacts"><div class="eyebrow">Мы рядом</div><h2>Контакты</h2><div class="contacts"><div><p id="restaurantAddress" class="intro" aria-live="polite">Адрес заведения уточняется.</p><button class="outline" type="button" data-support-open>Написать в поддержку</button></div><div class="contact-placeholder" id="restaurantMap"><span id="restaurantMapHint">Местоположение ресторана уточняется</span><iframe id="restaurantMapFrame" title="Карта выбранного адреса" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe><a id="restaurantMapLink" class="btn outline" target="_blank" rel="noopener noreferrer" hidden>Открыть на Яндекс Картах</a></div></div></section>
 </main><footer><span>ÉTERNEL · НИЖНИЙ НОВГОРОД</span><span>Вечер для двоих</span><span>eternel.top</span></footer>
 <div class="modal" id="tableModal" role="dialog" aria-modal="true" aria-label="Просмотр столика"><div class="modal-top"><button class="outline" id="closeModal">Закрыть</button></div><div class="modal-info"><div class="eyebrow">Ваше пространство</div><h2 id="modalTitle">Столик</h2><p id="modalDescription" class="modal-description" hidden></p></div><div id="photoViewer" class="photo-viewer" hidden><div class="photo-stage"><button id="photoPrev" class="photo-arrow photo-arrow-prev" type="button" aria-label="Предыдущее фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button><img id="photoMain" class="photo-main" alt="Фотография столика"><button id="photoNext" class="photo-arrow photo-arrow-next" type="button" aria-label="Следующее фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><div id="photoCounter" class="photo-counter"></div></div><div id="photoThumbnails" class="photo-thumbnails" role="group" aria-label="Фотографии столика" hidden></div></div></div>
+<script>
+(()=>{"use strict";
+ try{
+ const endpoint="https://ctipekgzdbnlrtqexabn.supabase.co/functions/v1/site-activity",key="sb_publishable_rAIFPWhFXVSpfq4y1s7PCQ_HFFOmIkU";
+ const randomHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>v.toString(16).padStart(2,"0")).join("");
+ const uuid=()=>{const s=randomHex(16);return s.slice(0,8)+"-"+s.slice(8,12)+"-4"+s.slice(13,16)+"-a"+s.slice(17,20)+"-"+s.slice(20)};
+ let visitor;try{visitor=sessionStorage.getItem("eternel_activity_session");if(!/^[A-F0-9]{8}$/.test(visitor||"")){visitor=randomHex(4).toUpperCase();sessionStorage.setItem("eternel_activity_session",visitor)}}catch{visitor=randomHex(4).toUpperCase()}
+ const recent=new Map();
+ function track(event,details={}){
+  try{
+   const data={...details,event,visitor};
+   const signature=JSON.stringify(data),now=Date.now();if(now-(recent.get(signature)||0)<2500)return;recent.set(signature,now);
+   if(recent.size>100)recent.delete(recent.keys().next().value);
+   const payload=JSON.stringify({...data,id:uuid()});
+   fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",apikey:key},body:payload,credentials:"omit",cache:"no-store",keepalive:true}).catch(()=>{});
+  }catch{}
+ }
+ window.eternelTrack=track;
+ const ua=navigator.userAgent||"",device=/iPhone|iPod/i.test(ua)?"iPhone":/iPad/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1)?"iPad":/Android/i.test(ua)?"Android":/Windows/i.test(ua)?"Windows":/Mac/i.test(ua)?"macOS":/Linux/i.test(ua)?"Linux":"Другое";
+ const browser=/Edg|EdgiOS|EdgA/i.test(ua)?"Edge":/OPR|Opera/i.test(ua)?"Opera":/Firefox|FxiOS/i.test(ua)?"Firefox":/Chrome|CriOS/i.test(ua)?"Chrome":/Safari/i.test(ua)?"Safari":"Другое";
+ let source="Прямой переход";try{if(document.referrer){const host=new URL(document.referrer).hostname.toLowerCase();if(host!==location.hostname)source=/google\.|yandex\.|bing\.|duckduckgo\./.test(host)?"Поиск":/(^|\.)(vk\.com|instagram\.com|facebook\.com|tiktok\.com)$/.test(host)?"Социальная сеть":/(^|\.)(t\.me|telegram\.me|whatsapp\.com)$/.test(host)?"Мессенджер":"Другой сайт"}}catch{}
+ track("visit",{device,browser,source});
+ document.addEventListener("click",e=>{
+  const target=e.target instanceof Element?e.target:null;if(!target)return;
+  const card=target.closest(".table-card[data-table-id]");if(card){track("table_view",{table_id:card.dataset.tableId});return}
+  const link=target.closest("a[href]");if(link){const href=link.getAttribute("href");if(href==="#menu"){track("menu_view");return}const section=href?.slice(1);if(href?.startsWith("#")&&["booking","tables","services","atmosphere","contacts"].includes(section)){track("button",{button:section});return}if(link.id==="restaurantMapLink")track("button",{button:"map"})}
+  const b=target.closest("button");if(!b)return;
+  if(["photoPrev","photoNext"].includes(b.id)||b.classList.contains("photo-thumb"))track("button",{button:"photo"});
+  if(b.id==="bookRetry")track("button",{button:"retry"});
+  if(["bookBack2","bookBack3"].includes(b.id))track("button",{button:"back"});
+  if(b.closest("#menu"))track("button",{button:"menu_category"});
+ },true);
+ if("IntersectionObserver" in window){const menu=document.getElementById("menu");if(menu){const observer=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){track("menu_view");observer.disconnect()}},{threshold:0.1});observer.observe(menu)}}
+ }catch{}
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (()=>{
@@ -676,6 +712,8 @@ async function api(body){
 }
 function addOption(parent,value,text){const o=document.createElement("option");o.value=value;o.textContent=text;parent.append(o)}
 function current(){return{table_id:table.value,starts_at:slot.value,duration_minutes:Number(duration.value),package_id:pack.value||null,extra_service_ids:Array.from(extras.querySelectorAll("input:checked"),x=>x.value)}}
+let pendingActivity=null;
+const activity=(event,more={})=>{try{const c=current(),q=quote||{};window.eternelTrack?.(event,{table_id:c.table_id,start:c.starts_at,duration:c.duration_minutes,package_id:c.package_id,extra_ids:c.extra_service_ids,amount:q.amount,table_amount:q.table_amount,package_amount:q.package_amount,extras_amount:q.extras_amount,method:q.payment_method,...more})}catch{}};
 const manualQuote=()=>quote?.payment_method==="support"||Number(quote?.amount)<Number(config?.manual_payment_threshold??3000);
 const checkoutAvailable=()=>!!quote&&(manualQuote()?config?.manual_payments_enabled===true:config?.payments_enabled===true);
 function updateControls(){el("bookTotal").textContent=quote?money(quote.amount):"— ₽";el("bookNext1").disabled=!quote||submitting;el("bookNext2").disabled=!quote||submitting;el("bookPay").disabled=submitting||(!manualPending&&!checkoutAvailable());el("bookBack3").disabled=submitting||!!manualPending;
@@ -683,15 +721,15 @@ el("bookPay").textContent=manualPending?"Открыть чат поддержк�
 el("bookPaymentNote").textContent=manualQuote()||manualPending?"Предоплата 100%. Суммы менее 3 000 ₽ оплачиваются через поддержку. Бронь подтверждает администратор после проверки поступления средств.":"Предоплата 100%. Бронь подтверждается только после проверки платежа.";
 const name=table.selectedOptions[0]?.textContent||"",time=slot.selectedOptions[0]?.textContent||"";
 el("bookSummary").textContent=quote?[name,dateLabel()+" · "+time+" МСК · "+duration.selectedOptions[0]?.textContent,"Столик: "+money(quote.table_amount),"Пакет: "+money(quote.package_amount),"Дополнения: "+money(quote.extras_amount),"Итого к предоплате: "+money(quote.amount)].join("\n"):"";}
-function setStep(n){step=n;for(let i=1;i<=3;i++){el("bookStep"+i).hidden=i!==n;document.querySelector('[data-bs="'+i+'"]').classList.toggle("current",i===n)}updateControls();if(n===3&&quote&&!checkoutAvailable())say("Для выбранной суммы оплата временно недоступна.");else say("");}
+function setStep(n){step=n;if(quote)activity("step"+n);for(let i=1;i<=3;i++){el("bookStep"+i).hidden=i!==n;document.querySelector('[data-bs="'+i+'"]').classList.toggle("current",i===n)}updateControls();if(n===3&&quote&&!checkoutAvailable())say("Для выбранной суммы оплата временно недоступна.");else say("");}
 function invalidate(){quoteRequest++;quote=null;updateControls()}
-async function refreshQuote(){const request=++quoteRequest;quote=null;updateControls();if(!slot.value)return;const selection=current();say("Проверяем доступность и стоимость…");try{const result=await api({action:"quote",...selection});if(request!==quoteRequest)return;quote=result;say(step===3&&!checkoutAvailable()?"Для выбранной суммы оплата временно недоступна.":"");updateControls()}catch(e){if(request===quoteRequest){say(e.message);updateControls()}}}
+async function refreshQuote(){const request=++quoteRequest;quote=null;updateControls();if(!slot.value)return;const selection=current();say("Проверяем доступность и стоимость…");try{const result=await api({action:"quote",...selection});if(request!==quoteRequest)return;quote=result;if(pendingActivity){activity(pendingActivity);pendingActivity=null;}say(step===3&&!checkoutAvailable()?"Для выбранной суммы оплата временно недоступна.":"");updateControls()}catch(e){if(request===quoteRequest){say(e.message);updateControls()}}}
 async function refreshSlots(){const request=++slotRequest;invalidate();slot.disabled=true;slot.replaceChildren();addOption(slot,"","Загрузка…");if(!table.value||!date.value||!duration.value){slot.replaceChildren();addOption(slot,"","Выберите дату и столик");return}say("Проверяем расписание…");try{const result=await api({action:"slots",table_id:table.value,date:date.value,duration_minutes:Number(duration.value)});if(request!==slotRequest)return;slot.replaceChildren();addOption(slot,"",result.slots.length?"Выберите время":"Свободного времени нет");for(const item of result.slots)addOption(slot,item.starts_at,item.label);slot.disabled=!result.slots.length;say(result.slots.length?"":"На эту дату нет доступных интервалов.")}catch(e){if(request===slotRequest){slot.replaceChildren();addOption(slot,"","Ошибка загрузки");say(e.message)}}}
 async function init(){el("bookRetry").hidden=true;el("bookStatus").textContent="Загружаем расписание…";form.hidden=true;try{config=await api({action:"config"});if(!config.tables.length||!config.durations.length)throw new Error("Расписание ещё не настроено.");table.replaceChildren();for(const t of config.tables)addOption(table,t.id,t.name+" · от "+money(t.base_hourly_price)+"/час");duration.replaceChildren();for(const d of config.durations)addOption(duration,d.duration_minutes,d.label);if(config.durations.some(d=>d.duration_minutes===120))duration.value="120";date.min=moscowDate(Date.now());date.max=moscowDate(Date.now()+180*86400000);date.value=date.min;pack.replaceChildren();addOption(pack,"","Без пакета");for(const p of config.packages)addOption(pack,p.id,p.name+" · "+money(p.price));extras.replaceChildren();for(const x of config.extras){const row=document.createElement("label");row.className="book-extra-row";const cb=document.createElement("input");cb.type="checkbox";cb.value=x.id;const span=document.createElement("span");span.textContent=x.name+" · "+money(x.price);row.append(cb,span);extras.append(row)}form.hidden=false;el("bookStatus").textContent=config.payments_enabled||config.manual_payments_enabled?"":"Можно проверить свободное время и стоимость. Оплата временно недоступна.";setStep(1);await refreshSlots()}catch(e){el("bookStatus").textContent=e.message;el("bookRetry").hidden=false}}
-for(const x of [table,date,duration])x.addEventListener("change",refreshSlots);
-slot.addEventListener("change",refreshQuote);
-pack.addEventListener("change",()=>{const p=config?.packages.find(x=>x.id===pack.value);el("bookPackageInfo").textContent=Array.isArray(p?.contents)?p.contents.join(" · "):"";refreshQuote()});
-extras.addEventListener("change",refreshQuote);
+for(const x of [table,date,duration])x.addEventListener("change",()=>{pendingActivity=null;refreshSlots()});
+slot.addEventListener("change",()=>{pendingActivity="selection";refreshQuote()});
+pack.addEventListener("change",()=>{const p=config?.packages.find(x=>x.id===pack.value);el("bookPackageInfo").textContent=Array.isArray(p?.contents)?p.contents.join(" · "):"";pendingActivity="extras";refreshQuote()});
+extras.addEventListener("change",()=>{pendingActivity="extras";refreshQuote()});
 el("bookNext1").onclick=()=>{if(quote)setStep(2)};el("bookNext2").onclick=()=>{if(quote)setStep(3)};el("bookBack2").onclick=()=>setStep(1);el("bookBack3").onclick=()=>setStep(2);el("bookRetry").onclick=init;
 function openManualSupport(){
  if(!manualPending)return;
@@ -703,19 +741,20 @@ form.addEventListener("submit",async e=>{
  e.preventDefault();
  if(manualPending){openManualSupport();return;}
  if(step!==3||submitting||!checkoutAvailable()||!form.reportValidity())return;
- submitting=true;updateControls();say(manualQuote()?"Оформляем заявку на оплату через поддержку…":"Создаём платёж…");
+ activity("button",{button:"checkout"});submitting=true;updateControls();say(manualQuote()?"Оформляем заявку на оплату через поддержку…":"Создаём платёж…");
  try{
   const result=await api({action:"create_booking",...current(),expected_amount:quote.amount,guest_name:el("bookGuest").value.trim(),guest_phone:el("bookPhone").value.trim(),comment:el("bookComment").value});
   if(result.payment_method==="support"){
-   manualPending=result;submitting=false;
+   activity("manual",{booking_code:result.booking_code,amount:result.amount,method:"support"});manualPending=result;submitting=false;
    const until=new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"}).format(new Date(result.expires_at));
    say("Бронь № "+result.booking_code+" · "+money(result.amount)+". Резерв до "+until+" МСК. Отправьте подготовленное сообщение в чат. Не оплачивайте после истечения резерва без согласования.");
    for(const id of ["bookGuest","bookPhone","bookComment"])el(id).readOnly=true;
    updateControls();openManualSupport();return;
   }
   const u=new URL(result.payment_url);if(u.protocol!=="https:")throw new Error("Некорректная ссылка оплаты.");
-  say("Бронь "+result.booking_code+" ожидает оплаты.");location.assign(u.href);
+  activity("bpay",{booking_code:result.booking_code,amount:result.amount,method:"bpay"});say("Бронь "+result.booking_code+" ожидает оплаты.");location.assign(u.href);
  }catch(e){
+  activity("payment_error",{error:e.code||(e.transport?"transport":"unknown")});
   say(e.code==="payment_method_unavailable"?e.message:e.message+" Если платёж уже был создан, не оплачивайте его повторно без проверки.");
   const help=el("bookSupportHelp");if(help)help.hidden=false;
   if(e.code==="price_changed")await refreshQuote();submitting=false;updateControls();
@@ -763,7 +802,7 @@ init();
  }
  if(window.visualViewport){window.visualViewport.addEventListener("resize",fitKeyboard);window.visualViewport.addEventListener("scroll",fitKeyboard)}
  input.addEventListener("focus",fitKeyboard);input.addEventListener("blur",()=>setTimeout(fitKeyboard,100));
- function open(){panel.hidden=false;launcher.setAttribute("aria-expanded","true");lastKey=null;fitKeyboard();refresh();if(!timer)timer=setInterval(refresh,5000)}
+ function open(){if(panel.hidden){try{window.eternelTrack?.("support")}catch{}}panel.hidden=false;launcher.setAttribute("aria-expanded","true");lastKey=null;fitKeyboard();refresh();if(!timer)timer=setInterval(refresh,5000)}
  function close(){panel.hidden=true;launcher.setAttribute("aria-expanded","false");clearInterval(timer);timer=null;launcher.focus()}
  launcher.addEventListener("click",()=>panel.hidden?open():close());$("supportClose").addEventListener("click",close);
  document.querySelectorAll("[data-support-open]").forEach(b=>b.addEventListener("click",open));window.eternelOpenSupport=open;
