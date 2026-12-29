@@ -9,66 +9,21 @@ permissions:
 jobs:
   https-check:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 2
     steps:
-      - name: Verify TLS and enable free HTTPS settings if permitted
-        env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Verify public TLS and HTTP redirect
         run: |
           python3 - <<'PY'
-          import os, ssl, socket, json, urllib.request, urllib.error, http.client
-          hosts=['eternel.top','www.eternel.top']
-          valid={}
-          def check(host):
-              try:
-                  with socket.create_connection((host,443),timeout=8) as raw:
-                      with ssl.create_default_context().wrap_socket(raw,server_hostname=host) as s:
-                          c=s.getpeercert()
-                          print('TLS OK',host,s.version(),'expires',c.get('notAfter'),'SAN',c.get('subjectAltName'),flush=True)
-                  return True
-              except Exception as e:
-                  print('TLS FAILED',host,type(e).__name__,str(e)[:200],flush=True)
-                  return False
-          for host in hosts: valid[host]=check(host)
-          def cf(path,method='GET',body=None):
-              try:
-                  req=urllib.request.Request('https://api.cloudflare.com/client/v4/'+path,method=method,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN'],'Content-Type':'application/json'},data=json.dumps(body).encode() if body is not None else None)
-                  with urllib.request.urlopen(req,timeout=10) as r:
-                      d=json.load(r)
-                      return d.get('result') if d.get('success') else None
-              except urllib.error.HTTPError as e:
-                  print('Cloudflare API',method,path.split('/')[-1],'HTTP',e.code,flush=True)
-              except Exception as e:
-                  print('Cloudflare API',method,path.split('/')[-1],type(e).__name__,flush=True)
-          zones=cf('zones?name=eternel.top')
-          zone=next((z for z in (zones or []) if z.get('name')=='eternel.top'),None)
-          if zone:
-              prefix='zones/'+zone['id']+'/'
-              print('Zone status:',zone.get('status'),flush=True)
-              sslpath=prefix+'ssl/universal/settings'
-              u=cf(sslpath)
-              if u is not None:
-                  print('Universal SSL enabled:',u.get('enabled'),flush=True)
-                  if u.get('enabled') is False:
-                      result=cf(sslpath,'PATCH',{'enabled':True})
-                      print('Universal SSL enable result:',result.get('enabled') if result else 'not confirmed',flush=True)
-              p=prefix+'settings/always_use_https'
-              a=cf(p)
-              if a is not None:
-                  print('Always Use HTTPS:',a.get('value'),flush=True)
-                  if a.get('value')=='off' and valid['eternel.top']:
-                      result=cf(p,'PATCH',{'value':'on'})
-                      print('HTTPS redirect enable result:',result.get('value') if result else 'not confirmed',flush=True)
-              for item in ['ssl','min_tls_version']:
-                  d=cf(prefix+'settings/'+item)
-                  if d: print(item+':',d.get('value'),flush=True)
-          else: print('Zone settings inaccessible with deployment token.',flush=True)
-          for host in hosts:
-              try:
-                  c=http.client.HTTPConnection(host,80,timeout=8)
-                  c.request('GET','/',headers={'User-Agent':'Eternel HTTPS check'})
-                  r=c.getresponse()
-                  print('HTTP',host,r.status,'Location:',r.getheader('Location'),flush=True)
-                  c.close()
-              except Exception as e: print('HTTP check failed',host,type(e).__name__,flush=True)
+          import ssl,socket,http.client
+          host='eternel.top'
+          with socket.create_connection((host,443),timeout=10) as raw:
+              with ssl.create_default_context().wrap_socket(raw,server_hostname=host) as s:
+                  print('TLS VERIFIED',host,s.version(),s.getpeercert()['notAfter'])
+          c=http.client.HTTPConnection(host,80,timeout=10)
+          c.request('GET','/https-check?source=verification',headers={'User-Agent':'Eternel HTTPS check'})
+          r=c.getresponse()
+          location=r.getheader('Location') or ''
+          print('HTTP REDIRECT',r.status,location)
+          assert r.status in (301,302,307,308) and location=='https://eternel.top/https-check?source=verification', 'HTTPS redirect not verified'
+          c.close()
           PY
