@@ -1,0 +1,48 @@
+name: Cross-browser booking UI
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/browser-check.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: Verify public site without creating reservations
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          python - <<'PY'
+          import os, time
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              engine=os.environ['ENGINE']
+              browser=getattr(p,engine).launch()
+              for width,height in [(390,844),(768,1024),(1440,900)]:
+                  page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1)
+                  page.on('pageerror',lambda e: print('Page error:',e))
+                  response=page.goto('https://eternel.top/?browsercheck='+str(time.time_ns())+'#booking',wait_until='domcontentloaded',timeout=30000)
+                  assert response and response.ok, 'Public site returned '+str(response.status if response else 'no response')
+                  page.locator('#bookForm').wait_for(state='visible',timeout=65000)
+                  assert page.locator('#bookTable option').count()==6
+                  assert page.locator('#bookDuration option').count()>0
+                  page.wait_for_function("document.querySelectorAll('#bookSlot option').length>1 || document.getElementById('bookSlot').options[0].textContent.includes('нет')",timeout=65000)
+                  assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 2'), 'Horizontal overflow'
+                  print(engine,width,height,'booking form visible; configuration and layout OK')
+                  page.close()
+              browser.close()
+          PY
