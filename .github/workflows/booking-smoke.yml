@@ -1,0 +1,55 @@
+name: Booking API read-only smoke test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'public/index.html'
+      - '.github/workflows/booking-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  booking-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify config, slots, and server quote (no payment)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import datetime, json, re, urllib.request, pathlib, decimal
+          from zoneinfo import ZoneInfo
+          html = pathlib.Path('public/index.html').read_text()
+          url = re.search(r'const SUPABASE_URL\s*=\s*"([^"]+)"', html)[1]
+          key = re.search(r'const SUPABASE_PUBLIC_KEY\s*=\s*"([^"]+)"', html)[1]
+          assert key.startswith('sb_publishable_')
+          def api(body):
+              req = urllib.request.Request(url+'/functions/v1/booking-api', data=json.dumps(body).encode(), headers={'apikey':key,'Content-Type':'application/json','Origin':'https://eternel.top'})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  data = json.load(response)
+                  assert response.status == 200 and data.get('success') is True
+                  return data
+          config = api({'action':'config'})
+          assert config['tables'] and config['durations']
+          print('Config OK:', len(config['tables']), 'tables;', len(config['durations']), 'durations;', 'payment enabled:', config['payments_enabled'])
+          duration = config['durations'][0]['duration_minutes']
+          day = (datetime.datetime.now(ZoneInfo('Europe/Moscow')).date()+datetime.timedelta(days=1)).isoformat()
+          for table in config['tables']:
+              slots = api({'action':'slots','table_id':table['id'],'date':day,'duration_minutes':duration})['slots']
+              if slots:
+                  break
+          else:
+              raise RuntimeError('No available slots tomorrow')
+          print('Slots OK:', len(slots))
+          base = {'action':'quote','table_id':table['id'],'starts_at':slots[0]['starts_at'],'duration_minutes':duration}
+          quote = api(base)
+          assert decimal.Decimal(str(quote['amount'])) > 0
+          print('Base quote OK:', quote['amount'])
+          if config['packages'] and config['extras']:
+              package, extra = config['packages'][0],config['extras'][0]
+              quote2=api(dict(base,package_id=package['id'],extra_service_ids=[extra['id']]))
+              expected=sum(decimal.Decimal(str(x)) for x in [quote['amount'],package['price'],extra['price']])
+              assert decimal.Decimal(str(quote2['amount']))==expected
+              print('Package and extra quote OK:', quote2['amount'])
+          print('No reservations or payment transactions created by this test.')
+          PY
